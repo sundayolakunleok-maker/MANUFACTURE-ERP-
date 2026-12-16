@@ -1,0 +1,738 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Global Primitives ──────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrapAdminEmail() {
+      return isVerified() && request.auth.token.email == 'sundayolakunleok@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdminEmail() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isMember() {
+      return isAdmin() || (
+        isVerified()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'Active'
+      );
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isNumRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // ─── Validation Blueprints ──────────────────────────────────────────────
+
+    function isValidAdminMarker(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isNonEmptyStr(data.email, 200)
+        && isNonEmptyStr(data.grantedBy, 128);
+    }
+
+    function isValidMember(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isNonEmptyStr(data.displayName, 120)
+        && data.role in ['Admin', 'Manager', 'Operator', 'User']
+        && data.status in ['Active', 'Suspended']
+        && isNonEmptyStr(data.grantedBy, 128);
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isNonEmptyStr(data.displayName, 120)
+        && data.role in ['Admin', 'Manager', 'Operator', 'User']
+        && data.status in ['Active', 'Suspended'];
+    }
+
+    function isValidUserPrivate(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'department', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isNonEmptyStr(data.email, 200)
+        && isOptStr(data, 'phone', 40)
+        && isOptStr(data, 'department', 80);
+    }
+
+    function isValidAccessRequest(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'requestedRole', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'requestedRole', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isNonEmptyStr(data.displayName, 120)
+        && isNonEmptyStr(data.email, 200)
+        && data.requestedRole in ['Manager', 'Operator', 'User']
+        && isOptStr(data, 'note', 400)
+        && data.status in ['Pending', 'Approved', 'Rejected'];
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll(['name', 'currency', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'address', 'city', 'state', 'country', 'postalCode', 'phone', 'currency', 'logoDataUrl', 'updatedBy', 'updatedAt'])
+        && isNonEmptyStr(data.name, 160)
+        && isOptStr(data, 'address', 300)
+        && isOptStr(data, 'city', 100)
+        && isOptStr(data, 'state', 100)
+        && isOptStr(data, 'country', 100)
+        && isOptStr(data, 'postalCode', 30)
+        && isOptStr(data, 'phone', 40)
+        && isNonEmptyStr(data.currency, 10)
+        && isOptStr(data, 'logoDataUrl', 260000)
+        && isNonEmptyStr(data.updatedBy, 128);
+    }
+
+    function isValidManageList(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'listName', 'listItem', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'listName', 'listItem', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.listName, 80)
+        && isNonEmptyStr(data.listItem, 120);
+    }
+
+    function isValidMachine(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'machineId', 'machineName', 'type', 'location', 'capacityPerDay', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'machineId', 'machineName', 'type', 'location', 'capacityPerDay', 'status', 'lastMaintenance', 'nextMaintenance', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.machineId, 60)
+        && isNonEmptyStr(data.machineName, 120)
+        && isNonEmptyStr(data.type, 80)
+        && isNonEmptyStr(data.location, 80)
+        && isNumRange(data.capacityPerDay, 0, 10000000)
+        && data.status in ['Active', 'Under Maintenance', 'Inactive', 'Decommissioned']
+        && isOptStr(data, 'lastMaintenance', 20)
+        && isOptStr(data, 'nextMaintenance', 20)
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'sku', 'itemName', 'itemType', 'unit', 'reorderLevel', 'standardCost', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'sku', 'itemName', 'itemType', 'unit', 'reorderLevel', 'standardCost', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.sku, 60)
+        && isNonEmptyStr(data.itemName, 140)
+        && data.itemType in ['RAW', 'WIP', 'FINISHED', 'CONSUMABLE']
+        && isNonEmptyStr(data.unit, 40)
+        && isNumRange(data.reorderLevel, 0, 100000000)
+        && isNumRange(data.standardCost, 0, 1000000000)
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidInventoryTx(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'itemId', 'itemName', 'unit', 'transactionType', 'quantity', 'transactionDate', 'referenceType', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'itemId', 'itemName', 'unit', 'transactionType', 'quantity', 'transactionDate', 'referenceType', 'referenceId', 'remark', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isValidId(data.itemId)
+        && isNonEmptyStr(data.itemName, 140)
+        && isNonEmptyStr(data.unit, 40)
+        && data.transactionType in ['IN', 'OUT', 'ADJUST']
+        && isNumRange(data.quantity, 0.0001, 100000000)
+        && isNonEmptyStr(data.transactionDate, 20)
+        && data.referenceType in ['MANUAL', 'PURCHASE', 'PRODUCTION', 'ADJUSTMENT']
+        && isOptStr(data, 'referenceId', 128)
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidProductionOrder(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'poId', 'productName', 'plannedQty', 'actualQty', 'status', 'materialsIssued', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'poId', 'productName', 'productItemId', 'batchNo', 'startDate', 'endDate', 'materialsUsed', 'machineId', 'machineName', 'operatorId', 'operatorName', 'plannedQty', 'actualQty', 'status', 'materialsIssued', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.poId, 60)
+        && isNonEmptyStr(data.productName, 140)
+        && isOptStr(data, 'productItemId', 128)
+        && isOptStr(data, 'batchNo', 60)
+        && isOptStr(data, 'startDate', 20)
+        && isOptStr(data, 'endDate', 20)
+        && isOptStr(data, 'materialsUsed', 240)
+        && isOptStr(data, 'machineId', 128)
+        && isOptStr(data, 'machineName', 120)
+        && isOptStr(data, 'operatorId', 128)
+        && isOptStr(data, 'operatorName', 120)
+        && isNumRange(data.plannedQty, 0, 100000000)
+        && isNumRange(data.actualQty, 0, 100000000)
+        && data.status in ['Pending', 'In Progress', 'Completed', 'On Hold', 'Cancelled']
+        && data.materialsIssued is bool
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'name', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'name', 'role', 'shiftTime', 'department', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.name, 120)
+        && isNonEmptyStr(data.role, 80)
+        && isOptStr(data, 'shiftTime', 80)
+        && isOptStr(data, 'department', 80)
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'supplierName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'supplierName', 'company', 'productsSupplied', 'paymentTerms', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.supplierName, 140)
+        && isOptStr(data, 'company', 140)
+        && isOptStr(data, 'productsSupplied', 200)
+        && isOptStr(data, 'paymentTerms', 80);
+    }
+
+    function isValidContactPrivate(data) {
+      return data.keys().hasAll(['ownerId', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'phone', 'address', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isOptStr(data, 'email', 200)
+        && isOptStr(data, 'phone', 40)
+        && isOptStr(data, 'address', 300);
+    }
+
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'poNumber', 'supplierName', 'itemName', 'quantity', 'unitPrice', 'totalCost', 'receivedToInventory', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'poNumber', 'supplierId', 'supplierName', 'itemId', 'itemName', 'quantity', 'unitPrice', 'totalCost', 'deliveryDate', 'receivedToInventory', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.poNumber, 60)
+        && isOptStr(data, 'supplierId', 128)
+        && isNonEmptyStr(data.supplierName, 140)
+        && isOptStr(data, 'itemId', 128)
+        && isNonEmptyStr(data.itemName, 140)
+        && isNumRange(data.quantity, 0.0001, 100000000)
+        && isNumRange(data.unitPrice, 0, 1000000000)
+        && isNumRange(data.totalCost, 0, 100000000000)
+        && isOptStr(data, 'deliveryDate', 20)
+        && data.receivedToInventory is bool
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'category', 'amount', 'date', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'category', 'amount', 'date', 'description', 'paymentMethod', 'vendor', 'approvedBy', 'status', 'department', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.category, 80)
+        && isNumRange(data.amount, 0.01, 100000000000)
+        && isNonEmptyStr(data.date, 20)
+        && isOptStr(data, 'description', 400)
+        && isOptStr(data, 'paymentMethod', 60)
+        && isOptStr(data, 'vendor', 140)
+        && isOptStr(data, 'approvedBy', 120)
+        && data.status in ['Pending', 'Approved', 'Rejected', 'Paid']
+        && isOptStr(data, 'department', 80);
+    }
+
+    function isValidQC(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'orderId', 'inspectionDate', 'qtyChecked', 'qtyDefective', 'qcStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'productionOrderId', 'orderId', 'batchNo', 'inspectionDate', 'inspectedItems', 'inspectorName', 'defectType', 'qtyChecked', 'qtyDefective', 'qcStatus', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isOptStr(data, 'productionOrderId', 128)
+        && isNonEmptyStr(data.orderId, 60)
+        && isOptStr(data, 'batchNo', 60)
+        && isNonEmptyStr(data.inspectionDate, 20)
+        && isOptStr(data, 'inspectedItems', 200)
+        && isOptStr(data, 'inspectorName', 120)
+        && isOptStr(data, 'defectType', 80)
+        && isNumRange(data.qtyChecked, 0, 100000000)
+        && isNumRange(data.qtyDefective, 0, 100000000)
+        && data.qtyDefective <= data.qtyChecked
+        && data.qcStatus in ['Pass', 'Fail']
+        && isOptStr(data, 'remark', 500);
+    }
+
+    function isValidBom(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'productItemId', 'productName', 'componentItemId', 'componentName', 'qtyPerUnit', 'unit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'productItemId', 'productName', 'componentItemId', 'componentName', 'qtyPerUnit', 'unit', 'remark', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isValidId(data.productItemId)
+        && isNonEmptyStr(data.productName, 140)
+        && isValidId(data.componentItemId)
+        && isNonEmptyStr(data.componentName, 140)
+        && isNumRange(data.qtyPerUnit, 0.0001, 1000000)
+        && isNonEmptyStr(data.unit, 40)
+        && isOptStr(data, 'remark', 400);
+    }
+
+    function isValidMaintenanceLog(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'machineId', 'machineName', 'maintenanceDate', 'maintenanceType', 'cost', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'machineId', 'machineName', 'maintenanceDate', 'maintenanceType', 'technicianName', 'cost', 'nextScheduledDate', 'notes', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isValidId(data.machineId)
+        && isNonEmptyStr(data.machineName, 120)
+        && isNonEmptyStr(data.maintenanceDate, 20)
+        && data.maintenanceType in ['Preventive', 'Corrective', 'Calibration', 'Inspection']
+        && isOptStr(data, 'technicianName', 120)
+        && isNumRange(data.cost, 0, 1000000000)
+        && isOptStr(data, 'nextScheduledDate', 20)
+        && isOptStr(data, 'notes', 500);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['workspaceId', 'actorUid', 'actorName', 'action', 'entityType', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'actorUid', 'actorName', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.actorUid)
+        && data.actorUid == request.auth.uid
+        && isNonEmptyStr(data.actorName, 120)
+        && data.action in ['CREATE', 'UPDATE', 'DELETE', 'STOCK_IN', 'STOCK_OUT', 'SEED', 'BACKUP', 'ROLE_CHANGE']
+        && isNonEmptyStr(data.entityType, 60)
+        && isOptStr(data, 'entityId', 128)
+        && isNonEmptyStr(data.summary, 400);
+    }
+
+    // ─── Collection Rules ───────────────────────────────────────────────────
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidAdminMarker(incoming(), userId)
+        && incoming().createdAt == request.time
+        && (isAdmin() || (isOwner(userId) && isBootstrapAdminEmail()));
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    match /members/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidMember(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isOwner(userId) && isBootstrapAdminEmail() && incoming().role == 'Admin' && incoming().status == 'Active'));
+      allow update: if isValidId(userId)
+        && isAdmin()
+        && isValidMember(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'status', 'grantedBy', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOwner(userId) && incoming().role == (isBootstrapAdminEmail() ? 'Admin' : 'User') && incoming().status == 'Active')
+        );
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'status', 'updatedAt']))
+          || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivate(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'department', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /access_requests/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidAccessRequest(incoming(), userId)
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isAdmin()
+        && isValidAccessRequest(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /company/{docId} {
+      allow get: if isValidId(docId) && isMember();
+      allow list: if isMember() && resource.data.currency is string;
+      allow create: if isValidId(docId)
+        && isAdmin()
+        && isValidCompany(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isAdmin()
+        && isValidCompany(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'city', 'state', 'country', 'postalCode', 'phone', 'currency', 'logoDataUrl', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /manage_lists/{itemId} {
+      allow get: if isValidId(itemId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(itemId)
+        && isAdmin()
+        && isValidManageList(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /machines/{machineId} {
+      allow get: if isValidId(machineId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(machineId)
+        && isMember()
+        && isValidMachine(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(machineId)
+        && isMember()
+        && isValidMachine(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['machineId', 'machineName', 'type', 'location', 'capacityPerDay', 'status', 'lastMaintenance', 'nextMaintenance', 'remark', 'updatedAt']))
+          || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['machineId', 'machineName', 'type', 'location', 'capacityPerDay', 'status', 'lastMaintenance', 'nextMaintenance', 'remark', 'updatedAt']))
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastMaintenance', 'nextMaintenance', 'remark', 'updatedAt'])
+        );
+      allow delete: if isValidId(machineId) && isAdmin();
+    }
+
+    match /items/{itemId} {
+      allow get: if isValidId(itemId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(itemId)
+        && isMember()
+        && isValidItem(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isMember()
+        && isValidItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || existing().ownerId == request.auth.uid
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'itemName', 'itemType', 'unit', 'reorderLevel', 'standardCost', 'remark', 'updatedAt']);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /inventory_transactions/{txId} {
+      allow get: if isValidId(txId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(txId)
+        && isMember()
+        && isValidInventoryTx(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/items/$(incoming().itemId));
+      allow update: if false;
+      allow delete: if isValidId(txId) && isAdmin();
+    }
+
+    match /production_orders/{orderId} {
+      allow get: if isValidId(orderId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(orderId)
+        && isMember()
+        && isValidProductionOrder(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isMember()
+        && isValidProductionOrder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            !(existing().status in ['Completed', 'Cancelled'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['poId', 'productName', 'productItemId', 'batchNo', 'startDate', 'endDate', 'materialsUsed', 'machineId', 'machineName', 'operatorId', 'operatorName', 'plannedQty', 'actualQty', 'status', 'materialsIssued', 'remark', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /employees/{employeeId} {
+      allow get: if isValidId(employeeId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(employeeId)
+        && isMember()
+        && isValidEmployee(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(employeeId)
+        && isMember()
+        && isValidEmployee(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'shiftTime', 'department', 'remark', 'updatedAt']);
+      allow delete: if isValidId(employeeId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(employeeId) && isValidId(docId) && (isAdmin() || isOwner(resource.data.ownerId));
+        allow list: if isValidId(employeeId) && (isAdmin() || (isMember() && resource.data.ownerId == request.auth.uid));
+        allow create: if isValidId(employeeId)
+          && isValidId(docId)
+          && isMember()
+          && isValidContactPrivate(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/employees/$(employeeId));
+        allow update: if isValidId(employeeId)
+          && isValidId(docId)
+          && (isAdmin() || isOwner(existing().ownerId))
+          && isValidContactPrivate(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'address', 'updatedAt']);
+        allow delete: if isValidId(employeeId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(supplierId)
+        && isMember()
+        && isValidSupplier(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(supplierId)
+        && isMember()
+        && isValidSupplier(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['supplierName', 'company', 'productsSupplied', 'paymentTerms', 'updatedAt']);
+      allow delete: if isValidId(supplierId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(supplierId) && isValidId(docId) && (isAdmin() || isOwner(resource.data.ownerId));
+        allow list: if isValidId(supplierId) && (isAdmin() || (isMember() && resource.data.ownerId == request.auth.uid));
+        allow create: if isValidId(supplierId)
+          && isValidId(docId)
+          && isMember()
+          && isValidContactPrivate(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/suppliers/$(supplierId));
+        allow update: if isValidId(supplierId)
+          && isValidId(docId)
+          && (isAdmin() || isOwner(existing().ownerId))
+          && isValidContactPrivate(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'address', 'updatedAt']);
+        allow delete: if isValidId(supplierId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(purchaseId)
+        && isMember()
+        && isValidPurchase(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(purchaseId)
+        && isMember()
+        && isValidPurchase(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            !existing().receivedToInventory
+            && incoming().diff(existing()).affectedKeys().hasOnly(['poNumber', 'supplierId', 'supplierName', 'itemId', 'itemName', 'quantity', 'unitPrice', 'totalCost', 'deliveryDate', 'receivedToInventory', 'remark', 'updatedAt'])
+          )
+          || (!existing().receivedToInventory && incoming().receivedToInventory == true && incoming().diff(existing()).affectedKeys().hasOnly(['receivedToInventory', 'updatedAt']))
+        );
+      allow delete: if isValidId(purchaseId) && isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(expenseId)
+        && isMember()
+        && isValidExpense(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(expenseId)
+        && isMember()
+        && isValidExpense(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            !(existing().status in ['Paid', 'Rejected'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'amount', 'date', 'description', 'paymentMethod', 'vendor', 'approvedBy', 'status', 'department', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(expenseId) && isAdmin();
+    }
+
+    match /quality_control/{qcId} {
+      allow get: if isValidId(qcId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(qcId)
+        && isMember()
+        && isValidQC(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(qcId)
+        && isMember()
+        && isValidQC(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['productionOrderId', 'orderId', 'batchNo', 'inspectionDate', 'inspectedItems', 'inspectorName', 'defectType', 'qtyChecked', 'qtyDefective', 'qcStatus', 'remark', 'updatedAt']);
+      allow delete: if isValidId(qcId) && isAdmin();
+    }
+
+    match /bom_recipes/{bomId} {
+      allow get: if isValidId(bomId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(bomId)
+        && isMember()
+        && isValidBom(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/items/$(incoming().productItemId))
+        && existsAfter(/databases/$(database)/documents/items/$(incoming().componentItemId));
+      allow update: if isValidId(bomId)
+        && isMember()
+        && isValidBom(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['productItemId', 'productName', 'componentItemId', 'componentName', 'qtyPerUnit', 'unit', 'remark', 'updatedAt']);
+      allow delete: if isValidId(bomId) && isAdmin();
+    }
+
+    match /maintenance_logs/{logId} {
+      allow get: if isValidId(logId) && isMember();
+      allow list: if isMember() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(logId)
+        && isMember()
+        && isValidMaintenanceLog(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/machines/$(incoming().machineId));
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId)
+        && isMember()
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

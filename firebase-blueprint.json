@@ -1,0 +1,447 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "Admin Marker",
+      "description": "Server-verified administrator role marker keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "WorkspaceMember": {
+      "title": "Workspace Member",
+      "description": "Authorized plant member role and active status keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Operator", "User"] },
+        "status": { "type": "string", "enum": ["Active", "Suspended"] },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "status", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Operational user profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Operator", "User"] },
+        "status": { "type": "string", "enum": ["Active", "Suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private PII",
+      "description": "Isolated PII for user accounts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "department": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "AccessRequest": {
+      "title": "Access Request",
+      "description": "Workspace access request created by a signed-in user awaiting Admin approval.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "requestedRole": { "type": "string", "enum": ["Manager", "Operator", "User"] },
+        "note": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "requestedRole", "status", "createdAt", "updatedAt"]
+    },
+    "CompanyProfile": {
+      "title": "Company Profile",
+      "description": "Plant/organization profile and branding metadata.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "city": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "postalCode": { "type": "string", "maxLength": 30 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "logoDataUrl": { "type": "string", "maxLength": 260000 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "currency", "updatedBy", "updatedAt"]
+    },
+    "ManageListItem": {
+      "title": "Manage List Item",
+      "description": "Configurable dropdown option grouped by listName.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "listName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "listItem": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "listName", "listItem", "createdAt"]
+    },
+    "Machine": {
+      "title": "Machine",
+      "description": "Shop-floor equipment master record.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "machineId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "machineName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "maxLength": 80 },
+        "location": { "type": "string", "maxLength": 80 },
+        "capacityPerDay": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Under Maintenance", "Inactive", "Decommissioned"] },
+        "lastMaintenance": { "type": "string", "maxLength": 20 },
+        "nextMaintenance": { "type": "string", "maxLength": 20 },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "machineId", "machineName", "type", "location", "capacityPerDay", "status", "createdAt", "updatedAt"]
+    },
+    "ItemMaster": {
+      "title": "Item Master",
+      "description": "Unified catalog for raw materials, WIP, finished goods, and consumables.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "itemType": { "type": "string", "enum": ["RAW", "WIP", "FINISHED", "CONSUMABLE"] },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "reorderLevel": { "type": "number" },
+        "standardCost": { "type": "number" },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "sku", "itemName", "itemType", "unit", "reorderLevel", "standardCost", "createdAt", "updatedAt"]
+    },
+    "InventoryTransaction": {
+      "title": "Inventory Transaction",
+      "description": "Perpetual inventory movement ledger (IN/OUT/ADJUST).",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "transactionType": { "type": "string", "enum": ["IN", "OUT", "ADJUST"] },
+        "quantity": { "type": "number" },
+        "transactionDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "referenceType": { "type": "string", "enum": ["MANUAL", "PURCHASE", "PRODUCTION", "ADJUSTMENT"] },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "itemId", "itemName", "unit", "transactionType", "quantity", "transactionDate", "referenceType", "createdAt"]
+    },
+    "ProductionOrder": {
+      "title": "Production Order",
+      "description": "Work order linking machine, operator, materials, planned vs actual output, and status.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "poId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "productItemId": { "type": "string", "maxLength": 128 },
+        "batchNo": { "type": "string", "maxLength": 60 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "materialsUsed": { "type": "string", "maxLength": 240 },
+        "machineId": { "type": "string", "maxLength": 128 },
+        "machineName": { "type": "string", "maxLength": 120 },
+        "operatorId": { "type": "string", "maxLength": 128 },
+        "operatorName": { "type": "string", "maxLength": 120 },
+        "plannedQty": { "type": "number" },
+        "actualQty": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "In Progress", "Completed", "On Hold", "Cancelled"] },
+        "materialsIssued": { "type": "boolean" },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "poId", "productName", "plannedQty", "actualQty", "status", "materialsIssued", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Operational workforce record (contact PII isolated in private subcollection).",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "shiftTime": { "type": "string", "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 80 },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "name", "role", "createdAt", "updatedAt"]
+    },
+    "ContactPrivate": {
+      "title": "Private Contact Details",
+      "description": "Isolated PII (email, phone, address) for employees and suppliers.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Operational supplier record (contact PII isolated in private subcollection).",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "company": { "type": "string", "maxLength": 140 },
+        "productsSupplied": { "type": "string", "maxLength": 200 },
+        "paymentTerms": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "supplierName", "createdAt", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase Order",
+      "description": "Procurement order with unit pricing and optional inventory receipt state.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "poNumber": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "itemId": { "type": "string", "maxLength": 128 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "deliveryDate": { "type": "string", "maxLength": 20 },
+        "receivedToInventory": { "type": "boolean" },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "poNumber", "supplierName", "itemName", "quantity", "unitPrice", "totalCost", "receivedToInventory", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Plant operational expense with approval workflow.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 400 },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "vendor": { "type": "string", "maxLength": 140 },
+        "approvedBy": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "Paid"] },
+        "department": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "category", "amount", "date", "status", "createdAt", "updatedAt"]
+    },
+    "QualityControl": {
+      "title": "Quality Control Inspection",
+      "description": "Batch QC inspection enforcing qtyDefective <= qtyChecked.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productionOrderId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "batchNo": { "type": "string", "maxLength": 60 },
+        "inspectionDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "inspectedItems": { "type": "string", "maxLength": 200 },
+        "inspectorName": { "type": "string", "maxLength": 120 },
+        "defectType": { "type": "string", "maxLength": 80 },
+        "qtyChecked": { "type": "number" },
+        "qtyDefective": { "type": "number" },
+        "qcStatus": { "type": "string", "enum": ["Pass", "Fail"] },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "orderId", "inspectionDate", "qtyChecked", "qtyDefective", "qcStatus", "createdAt", "updatedAt"]
+    },
+    "BomRecipe": {
+      "title": "Bill of Materials Recipe",
+      "description": "Standard component quantity per finished product unit.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productItemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "componentItemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "componentName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "qtyPerUnit": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "remark": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "productItemId", "productName", "componentItemId", "componentName", "qtyPerUnit", "unit", "createdAt", "updatedAt"]
+    },
+    "MaintenanceLog": {
+      "title": "Machine Maintenance Log",
+      "description": "Preventive and corrective maintenance log tied to a machine.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "machineId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "machineName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "maintenanceDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "maintenanceType": { "type": "string", "enum": ["Preventive", "Corrective", "Calibration", "Inspection"] },
+        "technicianName": { "type": "string", "maxLength": 120 },
+        "cost": { "type": "number" },
+        "nextScheduledDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "machineId", "machineName", "maintenanceDate", "maintenanceType", "cost", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "Append-only operational activity log.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE", "STOCK_IN", "STOCK_OUT", "SEED", "BACKUP", "ROLE_CHANGE"] },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "actorUid", "actorName", "action", "entityType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Server-verified administrator markers."
+    },
+    "/members/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authorized workspace members with role & status."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Operational user profiles without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection for user accounts."
+    },
+    "/access_requests/{userId}": {
+      "schema": { "$ref": "#/entities/AccessRequest" },
+      "description": "Pending/resolved workspace join requests."
+    },
+    "/company/{docId}": {
+      "schema": { "$ref": "#/entities/CompanyProfile" },
+      "description": "Organization branding and contact settings."
+    },
+    "/manage_lists/{itemId}": {
+      "schema": { "$ref": "#/entities/ManageListItem" },
+      "description": "Configurable dropdown list items."
+    },
+    "/machines/{machineId}": {
+      "schema": { "$ref": "#/entities/Machine" },
+      "description": "Shop-floor machines master."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/ItemMaster" },
+      "description": "Unified item & raw material master catalog."
+    },
+    "/inventory_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/InventoryTransaction" },
+      "description": "Immutable perpetual inventory transaction ledger."
+    },
+    "/production_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ProductionOrder" },
+      "description": "Production work orders."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employee master records without PII."
+    },
+    "/employees/{employeeId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ContactPrivate" },
+      "description": "Isolated contact PII for employees."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Supplier master records without PII."
+    },
+    "/suppliers/{supplierId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ContactPrivate" },
+      "description": "Isolated contact PII for suppliers."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Procurement purchase orders."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Operational expense records."
+    },
+    "/quality_control/{qcId}": {
+      "schema": { "$ref": "#/entities/QualityControl" },
+      "description": "Quality control inspection records."
+    },
+    "/bom_recipes/{bomId}": {
+      "schema": { "$ref": "#/entities/BomRecipe" },
+      "description": "Bill of materials component recipes."
+    },
+    "/maintenance_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MaintenanceLog" },
+      "description": "Machine maintenance history."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable activity audit trail."
+    }
+  }
+}

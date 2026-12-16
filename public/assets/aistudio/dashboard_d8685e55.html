@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manufacturing ERP – Dashboard</title>
+<style>
+:root {
+  --bg: #0f1623;
+  --sidebar: #141d2e;
+  --card: #1a2540;
+  --card2: #1e2c47;
+  --border: #2a3a5c;
+  --primary: #1E90FF;
+  --primary-dark: #0066CC;
+  --success: #00C8A0;
+  --warning: #FFB800;
+  --danger: #FF4D6A;
+  --text: #e2e8f0;
+  --text-muted: #7a8baa;
+  --accent: #2a3f6f;
+  --sidebar-w: 240px;
+  --header-h: 60px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:var(--sidebar-w);background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow-y:auto;flex-shrink:0;transition:width 0.3s}
+.sidebar-logo{padding:18px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sidebar-logo .icon{width:40px;height:40px;background:linear-gradient(135deg,var(--primary),var(--success));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.sidebar-logo span{font-size:15px;font-weight:700;color:#fff;line-height:1.2}
+.sidebar-logo small{color:var(--text-muted);font-size:11px}
+nav{flex:1;padding:10px 0}
+.nav-section{padding:8px 16px 4px;font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-radius:0;transition:all 0.2s;color:var(--text-muted);font-size:13.5px;border-left:3px solid transparent;user-select:none}
+.nav-item:hover{background:rgba(30,144,255,0.08);color:var(--text);border-left-color:rgba(30,144,255,0.3)}
+.nav-item.active{background:rgba(30,144,255,0.15);color:var(--primary);border-left-color:var(--primary);font-weight:600}
+.nav-item .nav-icon{width:22px;text-align:center;font-size:16px;flex-shrink:0}
+.sidebar-footer{padding:14px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.user-info{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.user-avatar{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--success));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600;color:var(--text)}
+.user-role{font-size:11px;color:var(--text-muted)}
+.btn-logout{width:100%;background:rgba(255,77,106,0.1);border:1px solid rgba(255,77,106,0.3);color:var(--danger);border-radius:8px;padding:8px;font-size:13px;cursor:pointer;transition:all 0.2s}
+.btn-logout:hover{background:rgba(255,77,106,0.2)}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{height:var(--header-h);background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.topbar h2{font-size:17px;font-weight:700;color:#fff;flex:1}
+.topbar .badge{background:rgba(30,144,255,0.15);color:var(--primary);padding:3px 10px;border-radius:20px;font-size:12px}
+.time-display{color:var(--text-muted);font-size:13px;font-family:monospace}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* ── Dashboard Home ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;transition:transform 0.2s}
+.kpi-card:hover{transform:translateY(-2px)}
+.kpi-card .kpi-icon{font-size:28px;margin-bottom:4px}
+.kpi-card .kpi-value{font-size:28px;font-weight:800;color:#fff}
+.kpi-card .kpi-label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+.kpi-card .kpi-sub{font-size:11px;color:var(--success);margin-top:2px}
+.kpi-blue{border-left:3px solid var(--primary)}
+.kpi-green{border-left:3px solid var(--success)}
+.kpi-yellow{border-left:3px solid var(--warning)}
+.kpi-red{border-left:3px solid var(--danger)}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+.chart-card h3{font-size:14px;font-weight:700;margin-bottom:16px;color:var(--text)}
+.chart-bar-wrap{display:flex;flex-direction:column;gap:8px}
+.chart-bar-item{display:flex;align-items:center;gap:10px;font-size:12px}
+.chart-bar-item .label{width:110px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-bar-track{flex:1;background:var(--accent);border-radius:4px;height:16px;overflow:hidden}
+.chart-bar-fill{height:100%;border-radius:4px;transition:width 0.8s ease;background:linear-gradient(90deg,var(--primary),var(--success))}
+.chart-bar-item .val{width:40px;text-align:right;color:var(--text);font-weight:600}
+.pie-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pie-legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)}
+.pie-legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+canvas{width:100%!important}
+
+/* ── Module Sections ── */
+.module-section{display:none}
+.module-section.active{display:block}
+.module-header{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.module-header h2{font-size:20px;font-weight:700;flex:1}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:16px}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;flex:1;min-width:200px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:14px;width:100%}
+.search-box input::placeholder{color:var(--text-muted)}
+select.filter-sel{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;outline:none;cursor:pointer}
+input.date-filter{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:13px;outline:none}
+input.date-filter::-webkit-calendar-picker-indicator{filter:invert(1)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all 0.2s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);box-shadow:0 4px 15px rgba(30,144,255,0.4)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{box-shadow:0 4px 15px rgba(0,200,160,0.4)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{box-shadow:0 4px 15px rgba(255,77,106,0.4)}
+.btn-warning{background:var(--warning);color:#000}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-muted)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-icon{padding:6px 10px;font-size:14px}
+
+/* ── Table ── */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.table-info{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);font-size:13px;color:var(--text-muted)}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--card2)}
+th{padding:11px 14px;text-align:left;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--primary)}
+td{padding:10px 14px;border-top:1px solid var(--border);font-size:13px;color:var(--text);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:rgba(30,144,255,0.04)}
+tr.selected td{background:rgba(30,144,255,0.08)}
+.td-actions{display:flex;gap:6px}
+.no-data{text-align:center;padding:40px;color:var(--text-muted)}
+
+/* ── Status badges ── */
+.badge-status{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-active,.badge-pass,.badge-approved,.badge-completed,.badge-in{background:rgba(0,200,160,0.15);color:var(--success)}
+.badge-inactive,.badge-fail,.badge-rejected,.badge-cancelled,.badge-out{background:rgba(255,77,106,0.15);color:var(--danger)}
+.badge-pending,.badge-hold{background:rgba(255,184,0,0.15);color:var(--warning)}
+.badge-progress{background:rgba(30,144,255,0.15);color:var(--primary)}
+.badge-maintenance{background:rgba(180,100,255,0.15);color:#b464ff}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;width:90%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;animation:modalIn 0.25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-header h3{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:all 0.2s}
+.modal-close:hover{background:rgba(255,77,106,0.1);color:var(--danger)}
+.modal-body{padding:22px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-shrink:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-grid .full{grid-column:1/-1}
+.form-group-m{display:flex;flex-direction:column;gap:6px}
+.form-group-m label{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+.form-group-m .input-row{display:flex;gap:6px}
+.form-control{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;transition:all 0.2s;width:100%}
+.form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(30,144,255,0.15)}
+.form-control::placeholder{color:var(--text-muted)}
+select.form-control{cursor:pointer}
+textarea.form-control{resize:vertical;min-height:70px}
+.form-control::-webkit-calendar-picker-indicator{filter:invert(1)}
+
+/* ── Notify Toast ── */
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;color:var(--text);box-shadow:0 8px 25px rgba(0,0,0,0.3);animation:slideIn 0.3s ease;display:flex;align-items:center;gap:10px;pointer-events:all;min-width:260px}
+.toast.success{border-left:4px solid var(--success)}
+.toast.error{border-left:4px solid var(--danger)}
+.toast.info{border-left:4px solid var(--primary)}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(40px)}}
+
+/* ── Manage List ── */
+.list-manager{display:grid;grid-template-columns:240px 1fr;gap:16px;height:500px}
+.list-names{background:var(--card2);border:1px solid var(--border);border-radius:10px;overflow-y:auto;display:flex;flex-direction:column}
+.list-name-item{padding:11px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;transition:all 0.2s;color:var(--text-muted)}
+.list-name-item:hover,.list-name-item.active{background:rgba(30,144,255,0.1);color:var(--primary)}
+.list-items-panel{background:var(--card2);border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.list-items-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.list-items-header h4{font-size:14px;font-weight:600;flex:1}
+.list-items-body{flex:1;overflow-y:auto}
+.list-item-row{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);gap:10px;font-size:13px}
+.list-item-row .item-text{flex:1}
+.add-item-bar{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+
+/* ── Reports ── */
+.report-form{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+.report-form .form-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.report-preview{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.chart-area{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+
+/* ── Company ── */
+.company-form{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;max-width:700px}
+.logo-upload{width:120px;height:120px;background:var(--card2);border:2px dashed var(--border);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);font-size:12px;gap:6px;transition:all 0.2s;overflow:hidden}
+.logo-upload:hover{border-color:var(--primary);color:var(--primary)}
+.logo-upload img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .charts-row{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .list-manager{grid-template-columns:1fr;height:auto}
+}
+.confirm-dialog{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:2000;display:none;align-items:center;justify-content:center}
+.confirm-dialog.open{display:flex}
+.confirm-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;text-align:center;max-width:340px;animation:modalIn 0.2s ease}
+.confirm-box h4{font-size:16px;margin-bottom:10px}
+.confirm-box p{color:var(--text-muted);font-size:14px;margin-bottom:20px}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+</style>
+</head>
+<body>
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏭</div>
+    <div>
+      <span>Mfg ERP</span><br>
+      <small>Production Suite</small>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="showModule('home')">
+      <span class="nav-icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-section">Core</div>
+    <div class="nav-item" onclick="showModule('production-orders')">
+      <span class="nav-icon">📋</span> Production Orders
+    </div>
+    <div class="nav-item" onclick="showModule('machines')">
+      <span class="nav-icon">⚙️</span> Machine Master
+    </div>
+    <div class="nav-item" onclick="showModule('raw-materials')">
+      <span class="nav-icon">📦</span> Raw Materials
+    </div>
+    <div class="nav-item" onclick="showModule('inventory')">
+      <span class="nav-icon">🏪</span> Inventory
+    </div>
+    <div class="nav-section">People & Supply</div>
+    <div class="nav-item" onclick="showModule('employees')">
+      <span class="nav-icon">👷</span> Employees
+    </div>
+    <div class="nav-item" onclick="showModule('suppliers')">
+      <span class="nav-icon">🤝</span> Suppliers
+    </div>
+    <div class="nav-section">Finance</div>
+    <div class="nav-item" onclick="showModule('purchases')">
+      <span class="nav-icon">🛒</span> Purchases
+    </div>
+    <div class="nav-item" onclick="showModule('expenses')">
+      <span class="nav-icon">💰</span> Expenses
+    </div>
+    <div class="nav-section">Quality & Reports</div>
+    <div class="nav-item" onclick="showModule('quality-control')">
+      <span class="nav-icon">🔍</span> Quality Control
+    </div>
+    <div class="nav-item" onclick="showModule('reports')">
+      <span class="nav-icon">📊</span> Reports
+    </div>
+    <div class="nav-section">Admin</div>
+    <div class="nav-item" onclick="showModule('manage-list')" id="nav-manage-list">
+      <span class="nav-icon">📝</span> Manage Lists
+    </div>
+    <div class="nav-item" onclick="showModule('users')" id="nav-users">
+      <span class="nav-icon">👥</span> User Management
+    </div>
+    <div class="nav-item" onclick="showModule('company')">
+      <span class="nav-icon">🏢</span> Company Info
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">👤</div>
+      <div>
+        <div class="user-name" id="sidebarUser">{{user}}</div>
+        <div class="user-role" id="sidebarRole">{{role}}</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="topbarTitle">📊 Dashboard</h2>
+    <span class="badge" id="topbarBadge">Overview</span>
+    <div class="time-display" id="clockDisplay"></div>
+  </div>
+  <div class="content" id="mainContent">
+
+    <!-- ══ HOME ════════════════════════════════════════════════════════════ -->
+    <div class="module-section active" id="sec-home">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>📋 Production by Status</h3>
+          <div class="chart-bar-wrap" id="productionChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>💰 Monthly Expenses</h3>
+          <div class="chart-bar-wrap" id="expenseChart"></div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>🔍 Quality Control Summary</h3>
+          <canvas id="qcCanvas" height="160"></canvas>
+          <div class="pie-legend" id="qcLegend"></div>
+        </div>
+        <div class="chart-card">
+          <h3>⚡ Quick Actions</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+            <button class="btn btn-primary" onclick="showModule('production-orders');openModal()">➕ New Production Order</button>
+            <button class="btn btn-success" onclick="showModule('inventory');openModal()">➕ New Inventory Entry</button>
+            <button class="btn btn-warning" onclick="showModule('purchases');openModal()">➕ New Purchase</button>
+            <button class="btn btn-ghost" onclick="doBackup()">💾 Backup Database</button>
+            <button class="btn btn-ghost" onclick="showModule('reports')">📊 View Reports</button>
+            <button class="btn btn-ghost" onclick="showModule('quality-control');openModal()">🔍 New QC Inspection</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GENERIC MODULE SECTION (reused via JS) ══════════════════════════ -->
+    <div class="module-section" id="sec-production-orders"></div>
+    <div class="module-section" id="sec-machines"></div>
+    <div class="module-section" id="sec-raw-materials"></div>
+    <div class="module-section" id="sec-employees"></div>
+    <div class="module-section" id="sec-suppliers"></div>
+    <div class="module-section" id="sec-inventory"></div>
+    <div class="module-section" id="sec-purchases"></div>
+    <div class="module-section" id="sec-expenses"></div>
+    <div class="module-section" id="sec-quality-control"></div>
+
+    <!-- ══ MANAGE LIST ═══════════════════════════════════════════════════════ -->
+    <div class="module-section" id="sec-manage-list">
+      <div class="module-header">
+        <h2>📝 Manage Lists</h2>
+        <button class="btn btn-primary" onclick="openAddListModal()">➕ New List Name</button>
+        <button class="btn btn-ghost" onclick="exportModule('manage-list')">📥 Export Excel</button>
+      </div>
+      <div class="list-manager">
+        <div class="list-names" id="listNames"></div>
+        <div class="list-items-panel">
+          <div class="list-items-header">
+            <h4 id="listItemsTitle">Select a list</h4>
+            <button class="btn btn-sm btn-ghost" id="exportListBtn" onclick="exportModule('manage-list')" style="display:none">📥 Export</button>
+          </div>
+          <div class="list-items-body" id="listItemsBody">
+            <div class="no-data" style="padding:30px">Select a list from the left panel</div>
+          </div>
+          <div class="add-item-bar" id="addItemBar" style="display:none">
+            <input type="text" class="form-control" id="newItemInput" placeholder="Enter new item..." style="flex:1">
+            <button class="btn btn-primary btn-sm" onclick="addListItem()">➕ Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ USERS ═════════════════════════════════════════════════════════════ -->
+    <div class="module-section" id="sec-users">
+      <div class="module-header">
+        <h2>👥 User Management</h2>
+        <button class="btn btn-primary" onclick="openUserModal()">➕ Add User</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-info"><span id="userCount">0 users</span></div>
+        <table><thead><tr>
+          <th>#</th><th>Username</th><th>Role</th><th>Created</th><th>Actions</th>
+        </tr></thead><tbody id="usersTableBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ══ COMPANY ════════════════════════════════════════════════════════════ -->
+    <div class="module-section" id="sec-company">
+      <div class="module-header"><h2>🏢 Company Information</h2></div>
+      <div class="company-form">
+        <div style="display:flex;gap:20px;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap">
+          <div>
+            <div class="logo-upload" id="logoUpload" onclick="document.getElementById('logoFile').click()">
+              <span style="font-size:30px">🏢</span>
+              <span>Click to upload logo</span>
+            </div>
+            <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="handleLogoUpload(this)">
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div class="form-group-m" style="margin-bottom:12px">
+              <label>Company Name</label>
+              <input type="text" id="cmpName" class="form-control" placeholder="e.g. Acme Manufacturing Ltd.">
+            </div>
+            <div class="form-group-m">
+              <label>Phone Number</label>
+              <input type="text" id="cmpPhone" class="form-control" placeholder="+234 xxx xxxx xxxx">
+            </div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group-m full">
+            <label>Address</label>
+            <input type="text" id="cmpAddress" class="form-control" placeholder="Street address">
+          </div>
+          <div class="form-group-m">
+            <label>City</label>
+            <input type="text" id="cmpCity" class="form-control">
+          </div>
+          <div class="form-group-m">
+            <label>State</label>
+            <input type="text" id="cmpState" class="form-control">
+          </div>
+          <div class="form-group-m">
+            <label>Country</label>
+            <input type="text" id="cmpCountry" class="form-control">
+          </div>
+          <div class="form-group-m">
+            <label>Postal Code</label>
+            <input type="text" id="cmpPostal" class="form-control">
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:20px">
+          <button class="btn btn-primary" onclick="saveCompany()">✅ Submit / Update</button>
+          <button class="btn btn-ghost" onclick="loadCompany()">🔄 Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ REPORTS ════════════════════════════════════════════════════════════ -->
+    <div class="module-section" id="sec-reports">
+      <div class="module-header"><h2>📊 Reports & Dashboard</h2></div>
+      <div class="report-form">
+        <div class="form-row">
+          <div class="form-group-m" style="flex:1;min-width:200px">
+            <label>Report Name</label>
+            <select id="reportName" class="form-control">
+              <option value="">-- Select Report --</option>
+              <option>Production Summary</option>
+              <option>Inventory Report</option>
+              <option>Purchase Report</option>
+              <option>QC Report</option>
+              <option>Expense Report</option>
+            </select>
+          </div>
+          <div class="form-group-m">
+            <label>Start Date</label>
+            <input type="date" id="reportFrom" class="form-control">
+          </div>
+          <div class="form-group-m">
+            <label>End Date</label>
+            <input type="date" id="reportTo" class="form-control">
+          </div>
+          <div class="form-group-m" style="justify-content:flex-end">
+            <label>&nbsp;</label>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="generateReport()">🔍 Generate</button>
+              <button class="btn btn-success" onclick="exportReport()" id="exportReportBtn" style="display:none">📥 Export Excel</button>
+              <button class="btn btn-ghost" onclick="resetReport()">🔄 Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="reportResult"></div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ══ Generic Modal ════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="genericModal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <h3 id="modalTitle">Add Record</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="saveRecord()">✅ Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ User Modal ══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h3 id="userModalTitle">Add User</h3>
+      <button class="modal-close" onclick="closeUserModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group-m" style="margin-bottom:14px">
+        <label>Username</label>
+        <input type="text" id="umUsername" class="form-control" placeholder="Enter username">
+      </div>
+      <div class="form-group-m" style="margin-bottom:14px">
+        <label>Password</label>
+        <input type="password" id="umPassword" class="form-control" placeholder="Enter password">
+      </div>
+      <div class="form-group-m">
+        <label>Role</label>
+        <select id="umRole" class="form-control">
+          <option value="User">User</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeUserModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">✅ Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Add List Name Modal ═════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="addListModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <h3>Add New List</h3>
+      <button class="modal-close" onclick="document.getElementById('addListModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group-m">
+        <label>List Name</label>
+        <input type="text" id="newListName" class="form-control" placeholder="e.g. Machine Type">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('addListModal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="createListName()">✅ Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Confirm Dialog ══════════════════════════════════════════════════════ -->
+<div class="confirm-dialog" id="confirmDialog">
+  <div class="confirm-box">
+    <h4>⚠️ Confirm Delete</h4>
+    <p>Are you sure you want to delete this record? This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">🗑️ Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════════════════════════════════
+const USER = '{{user}}';
+const ROLE = '{{role}}';
+let currentModule = 'home';
+let currentEditId = null;
+let currentListName = null;
+let manageLists = [];
+let reportRows = [];
+let reportNameStr = '';
+
+// Module config: fields for each module
+const MODULES = {
+  'production-orders': {
+    title: 'Production Orders', icon: '📋',
+    api: '/api/production-orders',
+    fields: [
+      {key:'po_id',label:'PO ID',type:'text',required:true},
+      {key:'product_name',label:'Product Name',type:'text',required:true},
+      {key:'batch_no',label:'Batch No',type:'text'},
+      {key:'start_date',label:'Start Date',type:'date'},
+      {key:'end_date',label:'End Date',type:'date'},
+      {key:'materials_used',label:'Materials Used',type:'list',listName:'Raw Material',refreshable:true},
+      {key:'machine_name',label:'Machine Name',type:'list',listName:'Machine',refreshable:true},
+      {key:'operator_name',label:'Operator Name',type:'list',listName:'Employee Role',refreshable:true},
+      {key:'planned_qty',label:'Planned Qty',type:'number'},
+      {key:'actual_qty',label:'Actual Qty',type:'number'},
+      {key:'status',label:'Status',type:'list',listName:'Production Status'},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['po_id','product_name','batch_no','status'],
+    statusField: 'status',
+  },
+  'machines': {
+    title: 'Machine Master', icon: '⚙️',
+    api: '/api/machines',
+    fields: [
+      {key:'machine_name',label:'Machine Name',type:'text',required:true},
+      {key:'type',label:'Type',type:'list',listName:'Machine Type',refreshable:true},
+      {key:'location',label:'Location',type:'list',listName:'Location',refreshable:true},
+      {key:'machine_id',label:'Machine ID',type:'text'},
+      {key:'capacity_per_day',label:'Capacity (Unit/Day)',type:'number'},
+      {key:'status',label:'Machine Status',type:'list',listName:'Machine Status',refreshable:true},
+      {key:'last_maintenance',label:'Last Maintenance',type:'date'},
+      {key:'next_maintenance',label:'Next Maintenance',type:'date'},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['machine_name','type','location','status'],
+    statusField: 'status',
+  },
+  'raw-materials': {
+    title: 'Raw Materials', icon: '📦',
+    api: '/api/raw-materials',
+    fields: [
+      {key:'item_name',label:'Item Name',type:'text',required:true},
+      {key:'unit',label:'Unit',type:'list',listName:'Unit',refreshable:true},
+      {key:'transaction_type',label:'Transaction Type',type:'list',listName:'Transaction Type',refreshable:true},
+      {key:'reorder_level',label:'Reorder Level',type:'number'},
+      {key:'amount_issued',label:'Amount Issued',type:'number'},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['item_name','unit','transaction_type'],
+    statusField: 'transaction_type',
+  },
+  'employees': {
+    title: 'Employee Master', icon: '👷',
+    api: '/api/employees',
+    fields: [
+      {key:'name',label:'Name',type:'text',required:true},
+      {key:'role',label:'Role',type:'list',listName:'Employee Role',refreshable:true},
+      {key:'shift_time',label:'Shift Time',type:'list',listName:'Shift Time'},
+      {key:'contact_no',label:'Contact No',type:'text'},
+      {key:'email',label:'Email',type:'email'},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['name','role','shift_time'],
+    statusField: 'role',
+  },
+  'suppliers': {
+    title: 'Supplier Master', icon: '🤝',
+    api: '/api/suppliers',
+    fields: [
+      {key:'supplier_name',label:'Supplier Name',type:'text',required:true},
+      {key:'company',label:'Company Name',type:'text'},
+      {key:'address',label:'Address',type:'text',wide:true},
+      {key:'email',label:'Email',type:'email'},
+      {key:'phone',label:'Phone',type:'text'},
+      {key:'products_supplied',label:'Products Supplied',type:'list',listName:'Item',refreshable:true},
+      {key:'payment_terms',label:'Payment Terms',type:'list',listName:'Payment Terms'},
+    ],
+    sortOptions: ['supplier_name','company','payment_terms'],
+    statusField: 'payment_terms',
+  },
+  'inventory': {
+    title: 'Inventory Management', icon: '🏪',
+    api: '/api/inventory',
+    fields: [
+      {key:'item_name',label:'Item Name',type:'list',listName:'Item',required:true,refreshable:true},
+      {key:'transaction_type',label:'Transaction Type',type:'list',listName:'Transaction Type',refreshable:true},
+      {key:'unit',label:'Unit',type:'list',listName:'Unit'},
+      {key:'quantity',label:'Quantity',type:'number'},
+      {key:'transaction_date',label:'Transaction Date',type:'date'},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['item_name','transaction_type','transaction_date'],
+    statusField: 'transaction_type',
+  },
+  'purchases': {
+    title: 'Purchase Management', icon: '🛒',
+    api: '/api/purchases',
+    fields: [
+      {key:'po_number',label:'PO Number',type:'text',required:true},
+      {key:'supplier_name',label:'Supplier Name',type:'list',listName:'Supplier',refreshable:true},
+      {key:'item_name',label:'Item Name',type:'list',listName:'Item',refreshable:true},
+      {key:'quantity',label:'Quantity',type:'number'},
+      {key:'unit_price',label:'Unit Price',type:'number'},
+      {key:'total_cost',label:'Total Cost',type:'number'},
+      {key:'delivery_date',label:'Delivery Date',type:'date'},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['po_number','supplier_name','item_name'],
+    statusField: null,
+    autoCalc: {trigger:['quantity','unit_price'], result:'total_cost', formula:(a,b)=>a*b},
+  },
+  'expenses': {
+    title: 'Expenses Management', icon: '💰',
+    api: '/api/expenses',
+    fields: [
+      {key:'category',label:'Category',type:'list',listName:'Expense Category',refreshable:true},
+      {key:'amount',label:'Amount',type:'number'},
+      {key:'date',label:'Date',type:'date'},
+      {key:'description',label:'Description',type:'text',wide:true},
+      {key:'payment_method',label:'Payment Method',type:'list',listName:'Payment Method'},
+      {key:'vendor',label:'Vendor',type:'list',listName:'Vendor',refreshable:true},
+      {key:'approved_by',label:'Approved By',type:'list',listName:'Employee Role',refreshable:true},
+      {key:'status',label:'Status',type:'list',listName:'Expense Status'},
+      {key:'department',label:'Department',type:'list',listName:'Department'},
+    ],
+    sortOptions: ['category','vendor','status','department'],
+    statusField: 'status',
+  },
+  'quality-control': {
+    title: 'Quality Control', icon: '🔍',
+    api: '/api/quality-control',
+    fields: [
+      {key:'order_id',label:'Order ID',type:'list',listName:'PO',refreshable:true},
+      {key:'batch_no',label:'Batch No',type:'text'},
+      {key:'inspection_date',label:'Inspection Date',type:'date'},
+      {key:'inspected_items',label:'Inspected Items',type:'text',wide:true},
+      {key:'inspector_name',label:'Inspector Name',type:'list',listName:'Employee Role',refreshable:true},
+      {key:'defect_type',label:'Defect Type',type:'list',listName:'Defect Type',refreshable:true},
+      {key:'qty_checked',label:'Qty Checked',type:'number'},
+      {key:'qty_defective',label:'Qty Defective',type:'number'},
+      {key:'qc_status',label:'QC Status',type:'select',options:['Pass','Fail']},
+      {key:'remark',label:'Remark',type:'textarea',wide:true},
+    ],
+    sortOptions: ['order_id','batch_no','qc_status','inspection_date'],
+    statusField: 'qc_status',
+  },
+};
+
+// ══════════════════════════════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════════════════════════════
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-GB');
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ══════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════════
+function showModule(mod){
+  document.querySelectorAll('.module-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const sec = document.getElementById('sec-'+mod);
+  if(sec) sec.classList.add('active');
+  // find nav item
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick') && n.getAttribute('onclick').includes(`'${mod}'`))
+      n.classList.add('active');
+  });
+  currentModule = mod;
+  const titles = {
+    home:'📊 Dashboard', company:'🏢 Company Information',
+    users:'👥 User Management', 'manage-list':'📝 Manage Lists',
+    reports:'📊 Reports & Dashboard',
+  };
+  const icons = {home:'Overview'};
+  const modCfg = MODULES[mod];
+  const title = modCfg ? `${modCfg.icon} ${modCfg.title}` : (titles[mod] || mod);
+  const badge = modCfg ? modCfg.title : (mod.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
+  document.getElementById('topbarTitle').textContent = title;
+  document.getElementById('topbarBadge').textContent = badge;
+
+  if(modCfg) renderModule(mod);
+  else if(mod==='home') loadDashboard();
+  else if(mod==='users') loadUsers();
+  else if(mod==='manage-list') loadManageLists();
+  else if(mod==='company') loadCompany();
+  else if(mod==='reports') {}  // static form
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════
+async function loadDashboard(){
+  try{
+    const data = await apiGet('/api/dashboard-stats');
+    // KPIs
+    const kpis = [
+      {icon:'📋',value:data.production_orders,label:'Production Orders',sub:'Total orders',cls:'kpi-blue'},
+      {icon:'⚙️',value:data.machines,label:'Machines',sub:`${data.active_machines} active`,cls:'kpi-green'},
+      {icon:'👷',value:data.employees,label:'Employees',sub:'Registered',cls:'kpi-yellow'},
+      {icon:'🤝',value:data.suppliers,label:'Suppliers',sub:'Vendors',cls:'kpi-blue'},
+      {icon:'⏳',value:data.pending_orders,label:'Pending Orders',sub:'Awaiting production',cls:'kpi-yellow'},
+      {icon:'📦',value:Number(data.total_inventory).toFixed(0),label:'Inventory Units',sub:'Total IN',cls:'kpi-green'},
+      {icon:'💰',value:'₦'+Number(data.total_expenses).toLocaleString(),label:'Total Expenses',sub:'All time',cls:'kpi-red'},
+      {icon:'✅',value:data.active_machines,label:'Active Machines',sub:'Running',cls:'kpi-green'},
+    ];
+    document.getElementById('kpiGrid').innerHTML = kpis.map(k=>
+      `<div class="kpi-card ${k.cls}">
+        <div class="kpi-icon">${k.icon}</div>
+        <div class="kpi-value">${k.value}</div>
+        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-sub">${k.sub}</div>
+      </div>`).join('');
+    // Production chart
+    const maxProd = Math.max(1,...data.production_chart.map(r=>r.count));
+    document.getElementById('productionChart').innerHTML = data.production_chart.length ?
+      data.production_chart.map(r=>`
+        <div class="chart-bar-item">
+          <span class="label">${r.status||'Unknown'}</span>
+          <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(r.count/maxProd*100).toFixed(0)}%"></div></div>
+          <span class="val">${r.count}</span>
+        </div>`).join('') : '<div style="color:var(--text-muted);font-size:13px">No data yet</div>';
+    // Expense chart
+    const maxExp = Math.max(1,...data.expense_chart.map(r=>r.total));
+    document.getElementById('expenseChart').innerHTML = data.expense_chart.length ?
+      data.expense_chart.map(r=>`
+        <div class="chart-bar-item">
+          <span class="label">${r.month||'?'}</span>
+          <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(r.total/maxExp*100).toFixed(0)}%;background:linear-gradient(90deg,#FFB800,#FF4D6A)"></div></div>
+          <span class="val">₦${Number(r.total).toLocaleString()}</span>
+        </div>`).join('') : '<div style="color:var(--text-muted);font-size:13px">No data yet</div>';
+    // QC pie
+    drawQCPie(data.qc_chart);
+  }catch(e){console.error(e)}
+}
+
+function drawQCPie(data){
+  const canvas = document.getElementById('qcCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const colors = {Pass:'#00C8A0',Fail:'#FF4D6A',Unknown:'#7a8baa'};
+  const entries = Object.entries(data);
+  const total = entries.reduce((s,[,v])=>s+v,0)||1;
+  let startAngle = -Math.PI/2;
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio || 300;
+  canvas.height = 160;
+  const cx=canvas.width/2, cy=80, r=60;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(entries.length===0){
+    ctx.fillStyle='rgba(122,139,170,0.2)';
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#7a8baa';ctx.font='12px Segoe UI';ctx.textAlign='center';
+    ctx.fillText('No data',cx,cy+4);
+  } else {
+    entries.forEach(([label,val])=>{
+      const slice = (val/total)*Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r,startAngle,startAngle+slice);
+      ctx.closePath();
+      ctx.fillStyle=colors[label]||'#1E90FF';
+      ctx.fill();
+      startAngle+=slice;
+    });
+  }
+  document.getElementById('qcLegend').innerHTML = entries.map(([l,v])=>
+    `<div class="pie-legend-item"><div class="pie-legend-dot" style="background:${colors[l]||'#1E90FF'}"></div>${l}: ${v}</div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// GENERIC MODULE RENDERER
+// ══════════════════════════════════════════════════════════════════
+function renderModule(mod){
+  const cfg = MODULES[mod];
+  const sec = document.getElementById('sec-'+mod);
+  sec.innerHTML = `
+    <div class="module-header">
+      <h2>${cfg.icon} ${cfg.title}</h2>
+      <button class="btn btn-primary" onclick="openModal()">➕ Add New</button>
+      <button class="btn btn-ghost" onclick="exportModule('${mod}')">📥 Export Excel</button>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Search ${cfg.title}..." oninput="loadRecords()" id="search_${mod}">
+      </div>
+      <input type="date" class="date-filter" id="dfrom_${mod}" onchange="loadRecords()" placeholder="From">
+      <input type="date" class="date-filter" id="dto_${mod}" onchange="loadRecords()" placeholder="To">
+      <select class="filter-sel" id="sort_${mod}" onchange="loadRecords()">
+        <option value="id">Sort by ID</option>
+        ${cfg.sortOptions.map(s=>`<option value="${s}">Sort by ${s.replace(/_/g,' ')}</option>`).join('')}
+      </select>
+      <select class="filter-sel" id="order_${mod}" onchange="loadRecords()">
+        <option value="DESC">↓ Newest</option>
+        <option value="ASC">↑ Oldest</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="clearFilters()">✕ Clear</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-info"><span id="recordCount_${mod}">Loading...</span></div>
+      <table>
+        <thead><tr id="tableHead_${mod}"></tr></thead>
+        <tbody id="tableBody_${mod}"></tbody>
+      </table>
+    </div>`;
+  loadRecords();
+}
+
+let allRecords = [];
+async function loadRecords(){
+  const mod = currentModule;
+  const cfg = MODULES[mod];
+  if(!cfg) return;
+  const search = (document.getElementById('search_'+mod)||{}).value||'';
+  const sort = (document.getElementById('sort_'+mod)||{}).value||'id';
+  const order = (document.getElementById('order_'+mod)||{}).value||'DESC';
+  const dfrom = (document.getElementById('dfrom_'+mod)||{}).value||'';
+  const dto = (document.getElementById('dto_'+mod)||{}).value||'';
+  const params = new URLSearchParams({search,sort,order,date_from:dfrom,date_to:dto});
+  try{
+    const data = await apiGet(`${cfg.api}?${params}`);
+    allRecords = data;
+    renderTable(mod, data, cfg);
+  }catch(e){console.error(e)}
+}
+
+function renderTable(mod, data, cfg){
+  const headRow = document.getElementById('tableHead_'+mod);
+  const tbody = document.getElementById('tableBody_'+mod);
+  const countEl = document.getElementById('recordCount_'+mod);
+  if(!headRow||!tbody) return;
+  const cols = cfg.fields.filter(f=>f.key!=='remark'||cfg.fields.length<5);
+  const displayCols = cfg.fields.slice(0, Math.min(cfg.fields.length, 8));
+  headRow.innerHTML = `<th>#</th>${displayCols.map(f=>`<th>${f.label}</th>`).join('')}<th>Actions</th>`;
+  countEl.textContent = `${data.length} record${data.length!==1?'s':''}`;
+  if(!data.length){
+    tbody.innerHTML=`<tr><td colspan="${displayCols.length+2}" class="no-data">📭 No records found. Click "Add New" to start.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map((r,i)=>`
+    <tr onclick="selectRow(this,${r.id})" id="row_${r.id}">
+      <td>${i+1}</td>
+      ${displayCols.map(f=>`<td title="${r[f.key]||''}">${formatCell(r[f.key],f,cfg)}</td>`).join('')}
+      <td><div class="td-actions">
+        <button class="btn btn-primary btn-icon btn-sm" title="Edit" onclick="editRecord(${r.id},event)">✏️</button>
+        <button class="btn btn-danger btn-icon btn-sm" title="Delete" onclick="confirmDelete(${r.id},event)">🗑️</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function formatCell(val, field, cfg){
+  if(val===null||val===undefined||val==='') return '<span style="color:var(--text-muted)">—</span>';
+  if(field.key===cfg.statusField && val){
+    const cls = val.toLowerCase().replace(/[\s\/]/g,'-');
+    return `<span class="badge-status badge-${cls}">${val}</span>`;
+  }
+  return String(val).length>30 ? String(val).substring(0,30)+'…' : String(val);
+}
+
+function selectRow(row, id){
+  document.querySelectorAll('#tableBody_'+currentModule+' tr').forEach(r=>r.classList.remove('selected'));
+  row.classList.add('selected');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════════════════════════
+async function openModal(editData=null){
+  const mod = currentModule;
+  const cfg = MODULES[mod];
+  if(!cfg) return;
+  currentEditId = editData ? editData.id : null;
+  document.getElementById('modalTitle').textContent = editData ? `✏️ Edit ${cfg.title}` : `➕ Add ${cfg.title}`;
+  // Build form
+  let html = '<div class="form-grid">';
+  for(const f of cfg.fields){
+    const val = editData ? (editData[f.key]||'') : '';
+    const cls = f.wide ? 'full' : '';
+    html += `<div class="form-group-m ${cls}"><label>${f.label}${f.required?'*':''}</label>`;
+    if(f.type==='select'){
+      html += `<select id="mf_${f.key}" class="form-control">
+        ${f.options.map(o=>`<option ${o===val?'selected':''}>${o}</option>`).join('')}
+      </select>`;
+    } else if(f.type==='list'){
+      html += `<div class="input-row">
+        <select id="mf_${f.key}" class="form-control" style="flex:1">
+          <option value="">-- Select --</option>
+        </select>
+        ${f.refreshable?`<button type="button" class="btn btn-ghost btn-sm btn-icon" title="Refresh" onclick="loadSelectList('${f.key}','${f.listName}')">🔄</button>`:''}
+      </div>`;
+    } else if(f.type==='textarea'){
+      html += `<textarea id="mf_${f.key}" class="form-control" rows="2">${val}</textarea>`;
+    } else {
+      const inputCls = (f.key==='quantity'||f.key==='unit_price'||f.key==='total_cost') ? 'calc-input' : '';
+      const extra = inputCls ? `data-calc="${f.key}" oninput="autoCalc()"` : '';
+      html += `<input type="${f.type}" id="mf_${f.key}" class="form-control ${inputCls}" value="${val}" ${extra}>`;
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('genericModal').classList.add('open');
+  // Load list selects
+  for(const f of cfg.fields){
+    if(f.type==='list') await loadSelectList(f.key, f.listName, editData?editData[f.key]:'');
+  }
+}
+
+async function loadSelectList(fieldKey, listName, currentVal=''){
+  const sel = document.getElementById('mf_'+fieldKey);
+  if(!sel) return;
+  try{
+    let items = [];
+    // Special dynamic lists
+    if(listName==='Machine'){
+      const machines = await apiGet('/api/machines');
+      items = machines.map(m=>m.machine_name).filter(Boolean);
+    } else if(listName==='Employee Role'){
+      const emps = await apiGet('/api/employees');
+      items = [...new Set(emps.map(e=>e.name||e.role).filter(Boolean))];
+    } else if(listName==='Supplier'){
+      const sups = await apiGet('/api/suppliers');
+      items = sups.map(s=>s.supplier_name).filter(Boolean);
+    } else if(listName==='Item'){
+      const rms = await apiGet('/api/raw-materials');
+      items = [...new Set(rms.map(r=>r.item_name).filter(Boolean))];
+    } else if(listName==='PO'){
+      const pos = await apiGet('/api/production-orders');
+      items = pos.map(p=>p.po_id).filter(Boolean);
+    } else if(listName==='Raw Material'){
+      const rms = await apiGet('/api/raw-materials');
+      items = [...new Set(rms.map(r=>r.item_name).filter(Boolean))];
+    } else if(listName==='Vendor'){
+      const exps = await apiGet('/api/expenses?sort=vendor&order=ASC');
+      items = [...new Set(exps.map(e=>e.vendor).filter(Boolean))];
+    } else {
+      items = await apiGet(`/api/manage-list/items/${encodeURIComponent(listName)}`);
+    }
+    const prev = sel.value || currentVal;
+    sel.innerHTML = `<option value="">-- Select --</option>` +
+      items.map(i=>`<option value="${i}" ${i===prev?'selected':''}>${i}</option>`).join('');
+    if(prev) sel.value = prev;
+  }catch(e){console.error('Failed to load list',listName,e)}
+}
+
+function autoCalc(){
+  const mod = currentModule;
+  const cfg = MODULES[mod];
+  if(!cfg || !cfg.autoCalc) return;
+  const {trigger, result, formula} = cfg.autoCalc;
+  const a = parseFloat(document.getElementById('mf_'+trigger[0])?.value)||0;
+  const b = parseFloat(document.getElementById('mf_'+trigger[1])?.value)||0;
+  const res = document.getElementById('mf_'+result);
+  if(res) res.value = formula(a,b).toFixed(2);
+}
+
+function closeModal(){
+  document.getElementById('genericModal').classList.remove('open');
+  currentEditId = null;
+}
+
+async function saveRecord(){
+  const mod = currentModule;
+  const cfg = MODULES[mod];
+  if(!cfg) return;
+  const body = {};
+  for(const f of cfg.fields){
+    const el = document.getElementById('mf_'+f.key);
+    if(el){
+      body[f.key] = el.value;
+      if(f.required && !el.value.trim()){
+        showToast(`${f.label} is required`, 'error');
+        el.focus();
+        return;
+      }
+    }
+  }
+  try{
+    let res;
+    if(currentEditId){
+      res = await apiPut(`${cfg.api}/${currentEditId}`, body);
+    } else {
+      res = await apiPost(cfg.api, body);
+    }
+    if(res.success){
+      showToast(currentEditId ? 'Record updated!' : 'Record added!', 'success');
+      closeModal();
+      loadRecords();
+    } else {
+      showToast(res.message||'Error saving record', 'error');
+    }
+  }catch(e){showToast('Error: '+e.message,'error')}
+}
+
+async function editRecord(id, event){
+  if(event) event.stopPropagation();
+  const rec = allRecords.find(r=>r.id===id);
+  if(rec) await openModal(rec);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DELETE
+// ══════════════════════════════════════════════════════════════════
+let deleteTarget = null;
+function confirmDelete(id, event){
+  if(event) event.stopPropagation();
+  deleteTarget = id;
+  document.getElementById('confirmDialog').classList.add('open');
+  document.getElementById('confirmOkBtn').onclick = executeDelete;
+}
+function closeConfirm(){
+  document.getElementById('confirmDialog').classList.remove('open');
+  deleteTarget = null;
+}
+async function executeDelete(){
+  const mod = currentModule;
+  const cfg = MODULES[mod];
+  if(!cfg||!deleteTarget) return;
+  closeConfirm();
+  try{
+    const res = await apiDelete(`${cfg.api}/${deleteTarget}`);
+    if(res.success){
+      showToast('Record deleted!', 'success');
+      loadRecords();
+    } else {
+      showToast('Delete failed','error');
+    }
+  }catch(e){showToast('Error: '+e.message,'error')}
+}
+
+function clearFilters(){
+  const mod = currentModule;
+  if(document.getElementById('search_'+mod)) document.getElementById('search_'+mod).value='';
+  if(document.getElementById('dfrom_'+mod)) document.getElementById('dfrom_'+mod).value='';
+  if(document.getElementById('dto_'+mod)) document.getElementById('dto_'+mod).value='';
+  if(document.getElementById('sort_'+mod)) document.getElementById('sort_'+mod).value='id';
+  if(document.getElementById('order_'+mod)) document.getElementById('order_'+mod).value='DESC';
+  loadRecords();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════════════════
+function exportModule(mod){
+  window.location.href = `/api/export/${mod}`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// USERS
+// ══════════════════════════════════════════════════════════════════
+let editUserId = null;
+async function loadUsers(){
+  try{
+    const data = await apiGet('/api/users');
+    document.getElementById('userCount').textContent = `${data.length} user${data.length!==1?'s':''}`;
+    document.getElementById('usersTableBody').innerHTML = data.map(u=>`
+      <tr>
+        <td>${u.id}</td>
+        <td><strong>${u.username}</strong></td>
+        <td><span class="badge-status ${u.role==='Admin'?'badge-progress':'badge-active'}">${u.role}</span></td>
+        <td>${u.created_at||''}</td>
+        <td><div class="td-actions">
+          <button class="btn btn-warning btn-sm" onclick="openResetModal(${u.id},'${u.role}')">🔄 Reset</button>
+          ${u.username!=='Admin'?`<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">🗑️</button>`:''}
+        </div></td>
+      </tr>`).join('');
+  }catch(e){showToast('Admin access required','error')}
+}
+
+function openUserModal(){
+  editUserId = null;
+  document.getElementById('userModalTitle').textContent='Add User';
+  document.getElementById('umUsername').value='';
+  document.getElementById('umPassword').value='';
+  document.getElementById('umRole').value='User';
+  document.getElementById('userModal').classList.add('open');
+}
+function openResetModal(id, role){
+  editUserId = id;
+  document.getElementById('userModalTitle').textContent='Reset User';
+  document.getElementById('umUsername').value='';
+  document.getElementById('umPassword').value='';
+  document.getElementById('umRole').value=role;
+  document.getElementById('userModal').classList.add('open');
+}
+function closeUserModal(){document.getElementById('userModal').classList.remove('open')}
+async function saveUser(){
+  const username = document.getElementById('umUsername').value.trim();
+  const password = document.getElementById('umPassword').value.trim();
+  const role = document.getElementById('umRole').value;
+  if(!password){showToast('Password required','error');return}
+  try{
+    let res;
+    if(editUserId){
+      res = await apiPost(`/api/users/${editUserId}/reset`,{password,role});
+    } else {
+      if(!username){showToast('Username required','error');return}
+      res = await apiPost('/api/users',{username,password,role});
+    }
+    if(res.success){
+      showToast(editUserId?'User updated!':'User created!','success');
+      closeUserModal();
+      loadUsers();
+    } else {
+      showToast(res.message||'Error','error');
+    }
+  }catch(e){showToast('Error: '+e.message,'error')}
+}
+async function deleteUser(id){
+  if(!confirm('Delete this user?')) return;
+  const res = await apiDelete('/api/users/'+id);
+  if(res.success){showToast('User deleted','success');loadUsers();}
+  else showToast('Error','error');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MANAGE LIST
+// ══════════════════════════════════════════════════════════════════
+async function loadManageLists(){
+  const data = await apiGet('/api/manage-list');
+  manageLists = data;
+  // Group by list_name
+  const names = [...new Set(data.map(d=>d.list_name))].sort();
+  const panel = document.getElementById('listNames');
+  panel.innerHTML = names.map(n=>`
+    <div class="list-name-item ${n===currentListName?'active':''}" onclick="selectListName('${n}')">
+      <span>${n}</span>
+      <span style="font-size:11px;color:var(--text-muted)">${data.filter(d=>d.list_name===n).length}</span>
+    </div>`).join('');
+  if(currentListName) selectListName(currentListName);
+}
+
+function selectListName(name){
+  currentListName = name;
+  document.querySelectorAll('.list-name-item').forEach(el=>{
+    el.classList.toggle('active', el.querySelector('span')?.textContent===name);
+  });
+  document.getElementById('listItemsTitle').textContent = name;
+  document.getElementById('addItemBar').style.display='flex';
+  document.getElementById('exportListBtn').style.display='inline-flex';
+  const items = manageLists.filter(d=>d.list_name===name);
+  document.getElementById('listItemsBody').innerHTML = items.length ?
+    items.map(item=>`
+      <div class="list-item-row">
+        <span class="item-text">📌 ${item.list_item}</span>
+        <button class="btn btn-danger btn-sm btn-icon" title="Delete" onclick="deleteListItem(${item.id})">🗑️</button>
+      </div>`).join('') :
+    '<div class="no-data" style="padding:20px">No items yet. Add one below.</div>';
+}
+
+function openAddListModal(){
+  document.getElementById('newListName').value='';
+  document.getElementById('addListModal').classList.add('open');
+}
+async function createListName(){
+  const name = document.getElementById('newListName').value.trim();
+  if(!name){showToast('Enter a list name','error');return}
+  await apiPost('/api/manage-list',{list_name:name, list_item:'(placeholder)'});
+  document.getElementById('addListModal').classList.remove('open');
+  currentListName=name;
+  await loadManageLists();
+  showToast('List created!','success');
+}
+async function addListItem(){
+  const val = document.getElementById('newItemInput').value.trim();
+  if(!val||!currentListName){showToast('Enter an item','error');return}
+  await apiPost('/api/manage-list',{list_name:currentListName, list_item:val});
+  document.getElementById('newItemInput').value='';
+  await loadManageLists();
+  showToast('Item added!','success');
+}
+async function deleteListItem(id){
+  await apiDelete('/api/manage-list/'+id);
+  await loadManageLists();
+  showToast('Item deleted','success');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// COMPANY
+// ══════════════════════════════════════════════════════════════════
+async function loadCompany(){
+  const data = await apiGet('/api/company');
+  if(data.name){
+    document.getElementById('cmpName').value=data.name||'';
+    document.getElementById('cmpAddress').value=data.address||'';
+    document.getElementById('cmpCity').value=data.city||'';
+    document.getElementById('cmpState').value=data.state||'';
+    document.getElementById('cmpCountry').value=data.country||'';
+    document.getElementById('cmpPostal').value=data.postal_code||'';
+    document.getElementById('cmpPhone').value=data.phone||'';
+  }
+}
+async function saveCompany(){
+  const body = {
+    name:document.getElementById('cmpName').value,
+    address:document.getElementById('cmpAddress').value,
+    city:document.getElementById('cmpCity').value,
+    state:document.getElementById('cmpState').value,
+    country:document.getElementById('cmpCountry').value,
+    postal_code:document.getElementById('cmpPostal').value,
+    phone:document.getElementById('cmpPhone').value,
+  };
+  const res = await apiPost('/api/company', body);
+  if(res.success) showToast('Company info saved!','success');
+  else showToast('Error saving','error');
+}
+function handleLogoUpload(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const box = document.getElementById('logoUpload');
+    box.innerHTML = `<img src="${e.target.result}" alt="Logo">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════════════════════
+async function generateReport(){
+  const name = document.getElementById('reportName').value;
+  const dfrom = document.getElementById('reportFrom').value;
+  const dto = document.getElementById('reportTo').value;
+  if(!name){showToast('Select a report','error');return}
+  reportNameStr = name;
+  try{
+    const data = await apiPost('/api/reports/generate',{report_name:name,date_from:dfrom,date_to:dto});
+    reportRows = data;
+    const res = document.getElementById('reportResult');
+    if(!data.length){
+      res.innerHTML='<div class="report-preview"><div class="no-data" style="padding:30px">No data found for the selected criteria.</div></div>';
+      document.getElementById('exportReportBtn').style.display='none';
+      return;
+    }
+    document.getElementById('exportReportBtn').style.display='inline-flex';
+    const headers = Object.keys(data[0]);
+    res.innerHTML = `<div class="report-preview">
+      <div class="table-info"><span>${data.length} records</span></div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr>${headers.map(h=>`<th>${h.replace(/_/g,' ')}</th>`).join('')}</tr></thead>
+        <tbody>${data.map(r=>`<tr>${headers.map(h=>`<td>${r[h]||'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div></div>`;
+  }catch(e){showToast('Error: '+e.message,'error')}
+}
+
+async function exportReport(){
+  if(!reportRows.length){showToast('Generate a report first','error');return}
+  const res = await fetch('/api/export-report',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({report_name:reportNameStr, rows:reportRows})
+  });
+  if(res.ok){
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download=reportNameStr.replace(/\s/g,'_')+'.xlsx';
+    a.click(); URL.revokeObjectURL(url);
+  }
+}
+
+function resetReport(){
+  document.getElementById('reportName').value='';
+  document.getElementById('reportFrom').value='';
+  document.getElementById('reportTo').value='';
+  document.getElementById('reportResult').innerHTML='';
+  document.getElementById('exportReportBtn').style.display='none';
+  reportRows=[];
+}
+
+// ══════════════════════════════════════════════════════════════════
+// BACKUP
+// ══════════════════════════════════════════════════════════════════
+async function doBackup(){
+  try{
+    const res = await apiPost('/api/backup',{});
+    if(res.success) showToast('✅ Backup created: '+res.path.split(/[\\/]/).pop(),'success');
+    else showToast('Backup failed','error');
+  }catch(e){showToast('Error: '+e.message,'error')}
+}
+
+// ══════════════════════════════════════════════════════════════════
+// API HELPERS
+// ══════════════════════════════════════════════════════════════════
+async function apiGet(url){const r=await fetch(url);return r.json()}
+async function apiPost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+async function apiPut(url,body){const r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+async function apiDelete(url){const r=await fetch(url,{method:'DELETE'});return r.json()}
+
+// ══════════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════════
+function showToast(msg, type='info'){
+  const icons={success:'✅',error:'❌',info:'ℹ️'};
+  const toast = document.createElement('div');
+  toast.className=`toast ${type}`;
+  toast.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(toast);
+  setTimeout(()=>{toast.style.animation='slideOut 0.3s ease forwards';setTimeout(()=>toast.remove(),300)},3500);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// LOGOUT
+// ══════════════════════════════════════════════════════════════════
+function logout(){
+  if(confirm('Are you sure you want to logout?')) window.location.href='/logout';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ROLE-BASED VISIBILITY
+// ══════════════════════════════════════════════════════════════════
+function applyRoleAccess(){
+  const role = '{{role}}';
+  if(role!=='Admin'){
+    const adminNavs = document.querySelectorAll('#nav-users,#nav-manage-list');
+    adminNavs.forEach(el=>el.style.display='none');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+applyRoleAccess();
+loadDashboard();
+</script>
+</body>
+</html>

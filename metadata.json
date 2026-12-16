@@ -1,0 +1,6 @@
+{
+  "name": "Manufacturing ERP",
+  "description": "Production planning, perpetual inventory ledger, quality control analytics, procurement, and financial operations suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

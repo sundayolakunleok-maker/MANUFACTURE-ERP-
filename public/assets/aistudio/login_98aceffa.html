@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login – Manufacturing ERP</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0a1628 0%, #1a2f5a 50%, #0d3b6e 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  body::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: rgba(30,144,255,0.08);
+    border-radius: 50%;
+    top: -150px; left: -150px;
+    animation: pulse 6s ease-in-out infinite;
+  }
+  body::after {
+    content: '';
+    position: absolute;
+    width: 400px; height: 400px;
+    background: rgba(0,200,150,0.06);
+    border-radius: 50%;
+    bottom: -100px; right: -100px;
+    animation: pulse 8s ease-in-out infinite reverse;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+  .login-container {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 50px 45px;
+    width: 420px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+    position: relative;
+    z-index: 1;
+    animation: fadeInUp 0.6s ease;
+  }
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+  .logo-area {
+    text-align: center;
+    margin-bottom: 35px;
+  }
+  .logo-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #1E90FF, #00C8A0);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    font-size: 32px;
+    box-shadow: 0 8px 25px rgba(30,144,255,0.4);
+  }
+  .logo-area h1 {
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .logo-area p {
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  .form-group {
+    margin-bottom: 22px;
+  }
+  label {
+    display: block;
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .input-wrap {
+    position: relative;
+  }
+  .input-wrap .icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255,255,255,0.4);
+    font-size: 16px;
+  }
+  input {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 13px 14px 13px 42px;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+    transition: all 0.3s;
+  }
+  input::placeholder { color: rgba(255,255,255,0.3); }
+  input:focus {
+    border-color: #1E90FF;
+    background: rgba(30,144,255,0.1);
+    box-shadow: 0 0 0 3px rgba(30,144,255,0.2);
+  }
+  .btn-login {
+    width: 100%;
+    background: linear-gradient(135deg, #1E90FF, #0066CC);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+  .btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(30,144,255,0.5);
+  }
+  .btn-login:active { transform: translateY(0); }
+  .btn-login.loading { opacity: 0.7; cursor: not-allowed; }
+  .error-msg {
+    color: #ff6b6b;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 14px;
+    padding: 10px;
+    background: rgba(255,107,107,0.1);
+    border-radius: 8px;
+    display: none;
+  }
+  .footer-note {
+    text-align: center;
+    color: rgba(255,255,255,0.3);
+    font-size: 12px;
+    margin-top: 28px;
+  }
+  .version-badge {
+    display: inline-block;
+    background: rgba(30,144,255,0.2);
+    color: #1E90FF;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="login-container">
+  <div class="logo-area">
+    <div class="logo-icon">🏭</div>
+    <h1>Manufacturing ERP</h1>
+    <p>Production Management System</p>
+  </div>
+  <div class="form-group">
+    <label>User ID</label>
+    <div class="input-wrap">
+      <span class="icon">👤</span>
+      <input type="text" id="username" placeholder="Enter your username" autocomplete="off">
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <div class="input-wrap">
+      <span class="icon">🔒</span>
+      <input type="password" id="password" placeholder="Enter your password">
+    </div>
+  </div>
+  <button class="btn-login" id="loginBtn" onclick="doLogin()">🔐 Sign In</button>
+  <div class="error-msg" id="errorMsg"></div>
+  <div class="footer-note">
+    Manufacturing Production Management System<br>
+    <span class="version-badge">v2.0 Pro</span>
+  </div>
+</div>
+<script>
+  document.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+  async function doLogin() {
+    const btn = document.getElementById('loginBtn');
+    const err = document.getElementById('errorMsg');
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    if(!username || !password) {
+      showError('Please enter both username and password.');
+      return;
+    }
+    btn.classList.add('loading');
+    btn.textContent = '⏳ Signing in...';
+    err.style.display = 'none';
+    try {
+      const res = await fetch('/login', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({username, password})
+      });
+      const data = await res.json();
+      if(data.success) {
+        btn.textContent = '✅ Success!';
+        setTimeout(() => window.location.href='/dashboard', 500);
+      } else {
+        showError(data.message || 'Invalid username or password.');
+        btn.classList.remove('loading');
+        btn.textContent = '🔐 Sign In';
+      }
+    } catch(e) {
+      showError('Connection error. Please try again.');
+      btn.classList.remove('loading');
+      btn.textContent = '🔐 Sign In';
+    }
+  }
+  function showError(msg) {
+    const err = document.getElementById('errorMsg');
+    err.textContent = msg;
+    err.style.display = 'block';
+  }
+</script>
+</body>
+</html>
