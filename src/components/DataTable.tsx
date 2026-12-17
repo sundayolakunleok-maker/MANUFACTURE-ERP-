@@ -154,19 +154,19 @@ export function DataTable<T extends { id: string }>({
   const hasFilters = Boolean(search || dateFrom || dateTo || statusFilter !== 'ALL');
 
   const toneClasses: Record<string, string> = {
-    default: 'text-[#0F2442] dark:text-white',
-    emerald: 'text-[#1D4ED8] dark:text-[#60A5FA]',
-    amber: 'text-[#B47B09] dark:text-[#F3C64F]',
-    rose: 'text-[#D94848] dark:text-[#FCA5A5]',
+    default: 'text-[#0F172A] dark:text-white',
+    emerald: 'text-[#0A4DA2] dark:text-[#60A5FA]',
+    amber: 'text-[#B8860B] dark:text-[#F9E2AF]',
+    rose: 'text-[#DC2626] dark:text-[#FCA5A5]',
   };
 
   return (
     <div className="space-y-4">
       {summaryMetrics && summaryMetrics.length > 0 && (
-        <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl shadow-[0_1px_2px_rgba(15,45,92,0.03)] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#DCE5F2] dark:divide-[#1E3356]">
+        <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl shadow-[0_1px_2px_rgba(15,45,92,0.03)] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#E2E8F0] dark:divide-[#1E3A5F]">
           {summaryMetrics.map((m) => (
             <div key={m.label} className="px-5 py-3.5 space-y-0.5">
-              <div className="text-xs font-medium text-[#5B6B84] dark:text-slate-400 truncate">
+              <div className="text-xs font-medium text-[#475569] dark:text-slate-400 truncate">
                 {m.label}
               </div>
               <div
@@ -177,7 +177,7 @@ export function DataTable<T extends { id: string }>({
                 {m.value}
               </div>
               {m.hint && (
-                <div className="text-[11px] text-[#5B6B84] dark:text-slate-400 truncate">
+                <div className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                   {m.hint}
                 </div>
               )}
@@ -187,9 +187,9 @@ export function DataTable<T extends { id: string }>({
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-3 flex flex-wrap items-center gap-3 shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-3 flex flex-wrap items-center gap-3 shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
         <div className="relative flex-1 min-w-56">
-          <Search className="w-4 h-4 text-[#5B6B84] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
@@ -198,12 +198,12 @@ export function DataTable<T extends { id: string }>({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-100 placeholder:text-[#5B6B84] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"
+            className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md text-[#0F172A] dark:text-slate-100 placeholder:text-[#475569] focus:outline-none focus:ring-2 focus:ring-[#0A4DA2]/30"
           />
         </div>
 
         {statusOptions && statusOptions.length > 0 && statusExtractor && (
-          <div className="flex items-center gap-1 p-1 bg-[#F6F8FC] dark:bg-[#0A1526] rounded-md overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] dark:bg-[#07152B] rounded-md overflow-x-auto">
             <button
               type="button"
               onClick={() => {
@@ -212,8 +212,8 @@ export function DataTable<T extends { id: string }>({
               }}
               className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                 statusFilter === 'ALL'
-                  ? 'bg-[#1D4ED8] text-white shadow-xs'
-                  : 'text-[#5B6B84] dark:text-slate-400 hover:text-[#0F2442] dark:hover:text-white'
+                  ? 'bg-[#0A4DA2] text-white shadow-xs'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
               }`}
             >
               All
@@ -228,8 +228,8 @@ export function DataTable<T extends { id: string }>({
                 }}
                 className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                   statusFilter === st
-                    ? 'bg-[#1D4ED8] text-white shadow-xs'
-                    : 'text-[#5B6B84] dark:text-slate-400 hover:text-[#0F2442] dark:hover:text-white'
+                    ? 'bg-[#0A4DA2] text-white shadow-xs'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {st}
@@ -248,9 +248,9 @@ export function DataTable<T extends { id: string }>({
                 setDateFrom(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-200 font-mono"
+              className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md text-[#0F172A] dark:text-slate-200 font-mono"
             />
-            <span className="text-[#5B6B84]">to</span>
+            <span className="text-[#475569]">to</span>
             <input
               type="date"
               aria-label="Filter to date"
@@ -259,7 +259,7 @@ export function DataTable<T extends { id: string }>({
                 setDateTo(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-200 font-mono"
+              className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md text-[#0F172A] dark:text-slate-200 font-mono"
             />
           </div>
         )}
@@ -274,7 +274,7 @@ export function DataTable<T extends { id: string }>({
               setStatusFilter('ALL');
               setPage(1);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#5B6B84] dark:text-slate-300 border border-[#DCE5F2] dark:border-[#1E3356] rounded-md hover:bg-[#F6F8FC] dark:hover:bg-[#162947] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#475569] dark:text-slate-300 border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] whitespace-nowrap shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset
@@ -283,8 +283,8 @@ export function DataTable<T extends { id: string }>({
       </div>
 
       {/* Main Grid Container */}
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
-        <div className="px-4 py-2.5 border-b border-[#DCE5F2] dark:border-[#1E3356] flex flex-wrap items-center justify-between gap-3 text-xs text-[#5B6B84] dark:text-slate-400">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
+        <div className="px-4 py-2.5 border-b border-[#E2E8F0] dark:border-[#1E3A5F] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569] dark:text-slate-400">
           <div className="flex items-center gap-3">
             <span className="font-mono tabular-nums">
               Showing {visibleRows.length} of {sorted.length} matching ({rows.length} total)
@@ -294,15 +294,15 @@ export function DataTable<T extends { id: string }>({
                 <button
                   type="button"
                   onClick={() => onBulkExport(selectedRows)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] rounded"
                 >
-                  <Download className="w-3 h-3 text-[#F3C64F]" />
+                  <Download className="w-3 h-3 text-[#F9E2AF]" />
                   Export {selectedRows.length} Selected
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
-                  className="text-[11px] text-[#5B6B84] hover:underline"
+                  className="text-[11px] text-[#475569] hover:underline"
                 >
                   Clear selection
                 </button>
@@ -310,28 +310,28 @@ export function DataTable<T extends { id: string }>({
             )}
           </div>
           {onRowClick && sorted.length > 0 && (
-            <span className="hidden sm:inline text-[11px] text-[#5B6B84] dark:text-slate-400">
+            <span className="hidden sm:inline text-[11px] text-[#475569] dark:text-slate-400">
               Click any row to inspect full record details
             </span>
           )}
         </div>
 
         {loading ? (
-          <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
             {Array.from({ length: 5 }).map((_, idx) => (
               <div key={idx} className="h-11 px-4 flex items-center gap-4">
-                <div className="h-3.5 bg-[#F6F8FC] dark:bg-[#162947] rounded w-1/4" />
-                <div className="h-3.5 bg-[#F6F8FC] dark:bg-[#162947] rounded w-1/3" />
-                <div className="h-3.5 bg-[#F6F8FC] dark:bg-[#162947] rounded w-1/6 ml-auto" />
+                <div className="h-3.5 bg-[#F8FAFC] dark:bg-[#13294B] rounded w-1/4" />
+                <div className="h-3.5 bg-[#F8FAFC] dark:bg-[#13294B] rounded w-1/3" />
+                <div className="h-3.5 bg-[#F8FAFC] dark:bg-[#13294B] rounded w-1/6 ml-auto" />
               </div>
             ))}
           </div>
         ) : sorted.length === 0 ? (
           <div className="py-16 px-6 text-center space-y-3">
-            <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
               {hasFilters ? 'No matching records' : emptyTitle}
             </h3>
-            <p className="text-xs text-[#5B6B84] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
               {hasFilters
                 ? 'Adjust your search term, date window, or status filter to view records.'
                 : emptyDescription}
@@ -340,7 +340,7 @@ export function DataTable<T extends { id: string }>({
               <button
                 type="button"
                 onClick={onEmptyAction}
-                className="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+                className="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] rounded-md whitespace-nowrap"
               >
                 {emptyActionLabel}
               </button>
@@ -351,7 +351,7 @@ export function DataTable<T extends { id: string }>({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356]">
+                  <tr className="bg-[#F8FAFC] dark:bg-[#07152B] border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
                     {onBulkExport && (
                       <th className="pl-4 pr-2 py-2.5 w-8">
                         <input
@@ -359,14 +359,14 @@ export function DataTable<T extends { id: string }>({
                           aria-label="Select all visible rows"
                           checked={allVisibleSelected}
                           onChange={toggleAllVisible}
-                          className="rounded border-[#DCE5F2] text-[#1D4ED8]"
+                          className="rounded border-[#E2E8F0] text-[#0A4DA2]"
                         />
                       </th>
                     )}
                     {columns.map((col) => (
                       <th
                         key={col.key}
-                        className={`px-4 py-2.5 text-[11px] font-semibold tracking-wide text-[#5B6B84] dark:text-slate-400 whitespace-nowrap ${
+                        className={`px-4 py-2.5 text-[11px] font-semibold tracking-wide text-[#475569] dark:text-slate-400 whitespace-nowrap ${
                           col.align === 'right' ? 'text-right' : 'text-left'
                         }`}
                       >
@@ -374,14 +374,14 @@ export function DataTable<T extends { id: string }>({
                           <button
                             type="button"
                             onClick={() => toggleSort(col.key)}
-                            className="inline-flex items-center gap-1 hover:text-[#0F2442] dark:hover:text-white"
+                            className="inline-flex items-center gap-1 hover:text-[#0F172A] dark:hover:text-white"
                           >
                             <span>{col.label}</span>
                             {sortKey === col.key ? (
                               sortDir === 'asc' ? (
-                                <ArrowUp className="w-3 h-3 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                                <ArrowUp className="w-3 h-3 text-[#0A4DA2] dark:text-[#60A5FA]" />
                               ) : (
-                                <ArrowDown className="w-3 h-3 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                                <ArrowDown className="w-3 h-3 text-[#0A4DA2] dark:text-[#60A5FA]" />
                               )
                             ) : (
                               <ArrowUpDown className="w-3 h-3 opacity-35" />
@@ -393,21 +393,21 @@ export function DataTable<T extends { id: string }>({
                       </th>
                     ))}
                     {rowActions && (
-                      <th className="px-4 py-2.5 text-[11px] font-semibold tracking-wide text-[#5B6B84] dark:text-slate-400 text-right whitespace-nowrap">
+                      <th className="px-4 py-2.5 text-[11px] font-semibold tracking-wide text-[#475569] dark:text-slate-400 text-right whitespace-nowrap">
                         Actions
                       </th>
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356] text-sm">
+                <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-sm">
                   {visibleRows.map((row) => (
                     <tr
                       key={row.id}
                       onClick={() => onRowClick?.(row)}
                       className={`h-11 transition-colors ${
                         onRowClick
-                          ? 'cursor-pointer hover:bg-[#EFF6FF]/60 dark:hover:bg-[#162947]'
-                          : 'hover:bg-[#F6F8FC]/70 dark:hover:bg-[#162947]/60'
+                          ? 'cursor-pointer hover:bg-[#F0F7FF]/60 dark:hover:bg-[#13294B]'
+                          : 'hover:bg-[#F8FAFC]/70 dark:hover:bg-[#13294B]/60'
                       }`}
                     >
                       {onBulkExport && (
@@ -420,14 +420,14 @@ export function DataTable<T extends { id: string }>({
                             aria-label="Select row"
                             checked={selectedIds.has(row.id)}
                             onChange={() => toggleRow(row.id)}
-                            className="rounded border-[#DCE5F2] text-[#1D4ED8]"
+                            className="rounded border-[#E2E8F0] text-[#0A4DA2]"
                           />
                         </td>
                       )}
                       {columns.map((col) => (
                         <td
                           key={col.key}
-                          className={`px-4 py-2 text-[#0F2442] dark:text-slate-200 whitespace-nowrap max-w-64 truncate ${
+                          className={`px-4 py-2 text-[#0F172A] dark:text-slate-200 whitespace-nowrap max-w-64 truncate ${
                             col.align === 'right' ? 'text-right font-mono tabular-nums' : ''
                           }`}
                         >
@@ -451,7 +451,7 @@ export function DataTable<T extends { id: string }>({
             </div>
 
             {/* Pagination Footer */}
-            <div className="px-4 py-2.5 border-t border-[#DCE5F2] dark:border-[#1E3356] flex flex-wrap items-center justify-between gap-3 text-xs text-[#5B6B84] dark:text-slate-400">
+            <div className="px-4 py-2.5 border-t border-[#E2E8F0] dark:border-[#1E3A5F] flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569] dark:text-slate-400">
               <div className="flex items-center gap-2">
                 <span>Rows per page</span>
                 <select
@@ -460,7 +460,7 @@ export function DataTable<T extends { id: string }>({
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="px-2 py-1 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded text-xs font-mono text-[#0F2442] dark:text-slate-200"
+                  className="px-2 py-1 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded text-xs font-mono text-[#0F172A] dark:text-slate-200"
                 >
                   <option value={15}>15</option>
                   <option value={25}>25</option>
@@ -479,7 +479,7 @@ export function DataTable<T extends { id: string }>({
                       type="button"
                       disabled={safePage <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="p-1 border border-[#DCE5F2] dark:border-[#1E3356] rounded hover:bg-[#F6F8FC] dark:hover:bg-[#162947] disabled:opacity-40"
+                      className="p-1 border border-[#E2E8F0] dark:border-[#1E3A5F] rounded hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] disabled:opacity-40"
                       title="Previous page"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
@@ -488,7 +488,7 @@ export function DataTable<T extends { id: string }>({
                       type="button"
                       disabled={safePage >= totalPages}
                       onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      className="p-1 border border-[#DCE5F2] dark:border-[#1E3356] rounded hover:bg-[#F6F8FC] dark:hover:bg-[#162947] disabled:opacity-40"
+                      className="p-1 border border-[#E2E8F0] dark:border-[#1E3A5F] rounded hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] disabled:opacity-40"
                       title="Next page"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />

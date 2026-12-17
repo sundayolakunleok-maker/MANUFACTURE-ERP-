@@ -14,7 +14,7 @@ export function HorizontalBarChart({
 
   if (!items.length) {
     return (
-      <div className="py-10 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+      <div className="py-10 text-center text-xs text-[#475569] dark:text-slate-400">
         {emptyLabel}
       </div>
     );
@@ -24,10 +24,10 @@ export function HorizontalBarChart({
   const max = Math.max(...items.map((i) => i.value), 1);
 
   const barColors: Record<string, string> = {
-    blue: 'bg-[#1D4ED8] dark:bg-[#3B82F6]',
-    teal: 'bg-[#0F2D5C] dark:bg-[#60A5FA]',
-    emerald: 'bg-[#1D4ED8] dark:bg-[#3B82F6]',
-    amber: 'bg-[#D49A1A] dark:bg-[#F3C64F]',
+    blue: 'bg-[#0A4DA2] dark:bg-[#3B82F6]',
+    teal: 'bg-[#00B4D8] dark:bg-[#00B4D8]',
+    emerald: 'bg-[#0A4DA2] dark:bg-[#3B82F6]',
+    amber: 'bg-[#D4AF37] dark:bg-[#F9E2AF]',
     rose: 'bg-[#F06262] dark:bg-[#F87171]',
   };
 
@@ -45,15 +45,15 @@ export function HorizontalBarChart({
             className={`space-y-1.5 transition-opacity duration-150 ${dim ? 'opacity-50' : 'opacity-100'}`}
           >
             <div className="flex items-center justify-between text-xs gap-2">
-              <span className="font-medium text-[#0F2442] dark:text-slate-300 truncate">
+              <span className="font-medium text-[#0F172A] dark:text-slate-300 truncate">
                 {item.label}
               </span>
-              <span className="font-mono tabular-nums text-[#0F2442] dark:text-slate-100 shrink-0">
+              <span className="font-mono tabular-nums text-[#0F172A] dark:text-slate-100 shrink-0">
                 <span className="font-semibold">{item.value.toLocaleString()}</span>
-                <span className="text-[#5B6B84] dark:text-slate-400"> · {sharePct}%</span>
+                <span className="text-[#475569] dark:text-slate-400"> · {sharePct}%</span>
               </span>
             </div>
-            <div className="h-2 bg-[#F6F8FC] dark:bg-[#162947] rounded-xs overflow-hidden">
+            <div className="h-2 bg-[#F8FAFC] dark:bg-[#13294B] rounded-xs overflow-hidden">
               <div
                 className={`h-full rounded-xs transition-all duration-300 ${barColors[item.tone || 'blue']}`}
                 style={{ width: `${widthPct}%` }}
@@ -71,7 +71,7 @@ export function ProductionOutputChart({ data }: { data: MonthlyProductionRow[] }
 
   if (!data.length) {
     return (
-      <div className="py-12 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+      <div className="py-12 text-center text-xs text-[#475569] dark:text-slate-400">
         No dated production orders in the selected period
       </div>
     );
@@ -82,20 +82,20 @@ export function ProductionOutputChart({ data }: { data: MonthlyProductionRow[] }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs pb-2 border-b border-[#DCE5F2] dark:border-[#1E3356]">
-        <div className="flex items-center gap-4 text-[#5B6B84] dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs pb-2 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
+        <div className="flex items-center gap-4 text-[#475569] dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#D49A1A] dark:bg-[#F3C64F] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#D4AF37] dark:bg-[#F9E2AF] inline-block" />
             Planned Target
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#1D4ED8] dark:bg-[#3B82F6] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#0A4DA2] dark:bg-[#3B82F6] inline-block" />
             Actual Output
           </span>
         </div>
         {active && (
-          <div className="font-mono tabular-nums text-[#0F2442] dark:text-slate-200 flex items-center gap-2">
-            <span className="text-[#5B6B84] dark:text-slate-400">{active.month}</span>
+          <div className="font-mono tabular-nums text-[#0F172A] dark:text-slate-200 flex items-center gap-2">
+            <span className="text-[#475569] dark:text-slate-400">{active.month}</span>
             <span className="font-semibold">
               {active.actual.toLocaleString()} / {active.planned.toLocaleString()}
             </span>
@@ -105,9 +105,9 @@ export function ProductionOutputChart({ data }: { data: MonthlyProductionRow[] }
 
       <div className="relative h-44 pt-2">
         <div className="absolute inset-x-0 top-2 bottom-6 flex flex-col justify-between pointer-events-none">
-          <div className="border-t border-dashed border-[#DCE5F2] dark:border-[#1E3356]" />
-          <div className="border-t border-dashed border-[#DCE5F2] dark:border-[#1E3356]" />
-          <div className="border-t border-[#DCE5F2] dark:border-[#1E3356]" />
+          <div className="border-t border-dashed border-[#E2E8F0] dark:border-[#1E3A5F]" />
+          <div className="border-t border-dashed border-[#E2E8F0] dark:border-[#1E3A5F]" />
+          <div className="border-t border-[#E2E8F0] dark:border-[#1E3A5F]" />
         </div>
 
         <div className="relative z-10 grid grid-flow-col auto-cols-fr gap-2.5 items-end h-full">
@@ -125,19 +125,19 @@ export function ProductionOutputChart({ data }: { data: MonthlyProductionRow[] }
               >
                 <div className="w-full max-w-12 h-32 flex items-end justify-center gap-1">
                   <div
-                    className="w-1/2 bg-[#D49A1A] dark:bg-[#F3C64F] rounded-t-xs transition-all"
+                    className="w-1/2 bg-[#D4AF37] dark:bg-[#F9E2AF] rounded-t-xs transition-all"
                     style={{ height: `${pPct}%` }}
                   />
                   <div
-                    className="w-1/2 bg-[#1D4ED8] dark:bg-[#3B82F6] rounded-t-xs transition-all"
+                    className="w-1/2 bg-[#0A4DA2] dark:bg-[#3B82F6] rounded-t-xs transition-all"
                     style={{ height: `${aPct}%` }}
                   />
                 </div>
                 <span
                   className={`mt-1.5 text-[11px] font-mono tabular-nums truncate max-w-full ${
                     isSelected
-                      ? 'font-semibold text-[#0F2442] dark:text-slate-100'
-                      : 'text-[#5B6B84] dark:text-slate-400'
+                      ? 'font-semibold text-[#0F172A] dark:text-slate-100'
+                      : 'text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   {row.month.slice(2)}
@@ -156,7 +156,7 @@ export function InventoryMovementChart({ data }: { data: MonthlyMovementRow[] })
 
   if (!data.length) {
     return (
-      <div className="py-12 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+      <div className="py-12 text-center text-xs text-[#475569] dark:text-slate-400">
         No inventory movements in the selected period
       </div>
     );
@@ -167,31 +167,31 @@ export function InventoryMovementChart({ data }: { data: MonthlyMovementRow[] })
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs pb-2 border-b border-[#DCE5F2] dark:border-[#1E3356]">
-        <div className="flex items-center gap-4 text-[#5B6B84] dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs pb-2 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
+        <div className="flex items-center gap-4 text-[#475569] dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#1D4ED8] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#0A4DA2] inline-block" />
             Stock IN
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#D49A1A] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#D4AF37] inline-block" />
             Stock OUT
           </span>
         </div>
         {active && (
-          <div className="font-mono tabular-nums text-[#0F2442] dark:text-slate-200 flex items-center gap-2">
-            <span className="text-[#5B6B84] dark:text-slate-400">{active.month}</span>
-            <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">+{active.inQty.toLocaleString()}</span>
-            <span className="font-semibold text-[#B47B09] dark:text-[#F3C64F]">-{active.outQty.toLocaleString()}</span>
+          <div className="font-mono tabular-nums text-[#0F172A] dark:text-slate-200 flex items-center gap-2">
+            <span className="text-[#475569] dark:text-slate-400">{active.month}</span>
+            <span className="font-semibold text-[#0A4DA2] dark:text-[#60A5FA]">+{active.inQty.toLocaleString()}</span>
+            <span className="font-semibold text-[#B8860B] dark:text-[#F9E2AF]">-{active.outQty.toLocaleString()}</span>
           </div>
         )}
       </div>
 
       <div className="relative h-44 pt-2">
         <div className="absolute inset-x-0 top-2 bottom-6 flex flex-col justify-between pointer-events-none">
-          <div className="border-t border-dashed border-[#DCE5F2] dark:border-[#1E3356]" />
-          <div className="border-t border-dashed border-[#DCE5F2] dark:border-[#1E3356]" />
-          <div className="border-t border-[#DCE5F2] dark:border-[#1E3356]" />
+          <div className="border-t border-dashed border-[#E2E8F0] dark:border-[#1E3A5F]" />
+          <div className="border-t border-dashed border-[#E2E8F0] dark:border-[#1E3A5F]" />
+          <div className="border-t border-[#E2E8F0] dark:border-[#1E3A5F]" />
         </div>
 
         <div className="relative z-10 grid grid-flow-col auto-cols-fr gap-2.5 items-end h-full">
@@ -209,19 +209,19 @@ export function InventoryMovementChart({ data }: { data: MonthlyMovementRow[] })
               >
                 <div className="w-full max-w-12 h-32 flex items-end justify-center gap-1">
                   <div
-                    className="w-1/2 bg-[#1D4ED8] dark:bg-[#3B82F6] rounded-t-xs transition-all"
+                    className="w-1/2 bg-[#0A4DA2] dark:bg-[#3B82F6] rounded-t-xs transition-all"
                     style={{ height: `${inPct}%` }}
                   />
                   <div
-                    className="w-1/2 bg-[#D49A1A] dark:bg-[#F3C64F] rounded-t-xs transition-all"
+                    className="w-1/2 bg-[#D4AF37] dark:bg-[#F9E2AF] rounded-t-xs transition-all"
                     style={{ height: `${outPct}%` }}
                   />
                 </div>
                 <span
                   className={`mt-1.5 text-[11px] font-mono tabular-nums truncate max-w-full ${
                     isSelected
-                      ? 'font-semibold text-[#0F2442] dark:text-slate-100'
-                      : 'text-[#5B6B84] dark:text-slate-400'
+                      ? 'font-semibold text-[#0F172A] dark:text-slate-100'
+                      : 'text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   {row.month.slice(2)}
@@ -246,7 +246,7 @@ export function MonthlyExpenseChart({
 
   if (!data.length) {
     return (
-      <div className="py-12 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+      <div className="py-12 text-center text-xs text-[#475569] dark:text-slate-400">
         No expense records available in the selected period
       </div>
     );
@@ -257,21 +257,21 @@ export function MonthlyExpenseChart({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs pb-2 border-b border-[#DCE5F2] dark:border-[#1E3356]">
-        <div className="flex items-center gap-4 text-[#5B6B84] dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs pb-2 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
+        <div className="flex items-center gap-4 text-[#475569] dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#1D4ED8] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#0A4DA2] inline-block" />
             Paid / Approved
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#D49A1A] inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#D4AF37] inline-block" />
             Pending
           </span>
         </div>
         {active && (
-          <div className="font-mono tabular-nums text-[#0F2442] dark:text-slate-300 flex items-center gap-2">
-            <span className="text-[#5B6B84]">{active.month}</span>
-            <span className="font-semibold text-[#0F2442] dark:text-slate-100">
+          <div className="font-mono tabular-nums text-[#0F172A] dark:text-slate-300 flex items-center gap-2">
+            <span className="text-[#475569]">{active.month}</span>
+            <span className="font-semibold text-[#0F172A] dark:text-slate-100">
               {formatCurrency(active.total, currency)}
             </span>
           </div>
@@ -280,9 +280,9 @@ export function MonthlyExpenseChart({
 
       <div className="relative h-44 pt-2">
         <div className="absolute inset-x-0 top-2 bottom-6 flex flex-col justify-between pointer-events-none">
-          <div className="border-t border-dashed border-[#DCE5F2] dark:border-[#1E3356]" />
-          <div className="border-t border-dashed border-[#DCE5F2] dark:border-[#1E3356]" />
-          <div className="border-t border-[#DCE5F2] dark:border-[#1E3356]" />
+          <div className="border-t border-dashed border-[#E2E8F0] dark:border-[#1E3A5F]" />
+          <div className="border-t border-dashed border-[#E2E8F0] dark:border-[#1E3A5F]" />
+          <div className="border-t border-[#E2E8F0] dark:border-[#1E3A5F]" />
         </div>
 
         <div className="relative z-10 grid grid-flow-col auto-cols-fr gap-2.5 items-end h-full">
@@ -301,19 +301,19 @@ export function MonthlyExpenseChart({
                 <div
                   className={`w-full max-w-11 flex flex-col justify-end h-32 rounded-t-xs overflow-hidden transition-colors ${
                     isSelected
-                      ? 'bg-[#E5ECF7] dark:bg-[#193F7A]/60'
-                      : 'bg-[#F6F8FC] dark:bg-[#162947]/50'
+                      ? 'bg-[#E3F2FD] dark:bg-[#0A4DA2]/60'
+                      : 'bg-[#F8FAFC] dark:bg-[#13294B]/50'
                   }`}
                 >
                   {pendingPct > 0 && (
                     <div
-                      className="w-full bg-[#D49A1A] transition-opacity"
+                      className="w-full bg-[#D4AF37] transition-opacity"
                       style={{ height: `${pendingPct}%` }}
                     />
                   )}
                   {paidPct > 0 && (
                     <div
-                      className="w-full bg-[#1D4ED8] transition-opacity"
+                      className="w-full bg-[#0A4DA2] transition-opacity"
                       style={{ height: `${paidPct}%` }}
                     />
                   )}
@@ -321,8 +321,8 @@ export function MonthlyExpenseChart({
                 <span
                   className={`mt-1.5 text-[11px] font-mono tabular-nums truncate max-w-full ${
                     isSelected
-                      ? 'font-semibold text-[#0F2442] dark:text-slate-100'
-                      : 'text-[#5B6B84] dark:text-slate-400'
+                      ? 'font-semibold text-[#0F172A] dark:text-slate-100'
+                      : 'text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   {row.month.slice(2)}
@@ -364,7 +364,7 @@ export function QualityDonutChart({
             stroke="currentColor"
             strokeWidth="1"
             strokeDasharray="2 4"
-            className="text-[#DCE5F2] dark:text-[#1E3356]"
+            className="text-[#E2E8F0] dark:text-[#1E3A5F]"
           />
           <circle
             cx="70"
@@ -385,42 +385,42 @@ export function QualityDonutChart({
               strokeWidth="14"
               strokeDasharray={`${passDash} ${circumference}`}
               strokeLinecap="butt"
-              className="text-[#1D4ED8] dark:text-[#3B82F6] transition-all duration-300"
+              className="text-[#0A4DA2] dark:text-[#3B82F6] transition-all duration-300"
             />
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-xl font-bold font-mono tabular-nums text-[#0F2442] dark:text-slate-100">
+          <span className="text-xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-slate-100">
             {total > 0 ? `${fpyPct}%` : '—'}
           </span>
-          <span className="text-[10px] text-[#5B6B84] dark:text-slate-400">
+          <span className="text-[10px] text-[#475569] dark:text-slate-400">
             First Pass Yield
           </span>
         </div>
       </div>
 
-      <div className="flex-1 divide-y divide-[#DCE5F2] dark:divide-[#1E3356] text-xs">
+      <div className="flex-1 divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-xs">
         <div className="flex items-center justify-between py-2">
-          <span className="text-[#5B6B84] dark:text-slate-400">Passed Batches</span>
-          <span className="font-mono tabular-nums font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+          <span className="text-[#475569] dark:text-slate-400">Passed Batches</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0A4DA2] dark:text-[#60A5FA]">
             {passCount}
           </span>
         </div>
         <div className="flex items-center justify-between py-2">
-          <span className="text-[#5B6B84] dark:text-slate-400">Failed Batches</span>
-          <span className="font-mono tabular-nums font-semibold text-[#D94848] dark:text-[#FCA5A5]">
+          <span className="text-[#475569] dark:text-slate-400">Failed Batches</span>
+          <span className="font-mono tabular-nums font-semibold text-[#DC2626] dark:text-[#FCA5A5]">
             {failCount}
           </span>
         </div>
         <div className="flex items-center justify-between py-2">
-          <span className="text-[#5B6B84] dark:text-slate-400">Unit Defect Rate</span>
-          <span className="font-mono tabular-nums font-semibold text-[#0F2442] dark:text-slate-100">
+          <span className="text-[#475569] dark:text-slate-400">Unit Defect Rate</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-slate-100">
             {total > 0 ? `${defectRate}%` : '—'}
           </span>
         </div>
         <div className="flex items-center justify-between py-2">
-          <span className="text-[#5B6B84] dark:text-slate-400">Total Inspections</span>
-          <span className="font-mono tabular-nums font-semibold text-[#0F2442] dark:text-slate-100">
+          <span className="text-[#475569] dark:text-slate-400">Total Inspections</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-slate-100">
             {total}
           </span>
         </div>
@@ -432,7 +432,7 @@ export function QualityDonutChart({
 export function DefectParetoChart({ rows }: { rows: DefectParetoRow[] }) {
   if (!rows.length) {
     return (
-      <div className="py-10 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+      <div className="py-10 text-center text-xs text-[#475569] dark:text-slate-400">
         No defect records logged yet
       </div>
     );
@@ -448,17 +448,17 @@ export function DefectParetoChart({ rows }: { rows: DefectParetoRow[] }) {
         return (
           <div key={row.defectType} className="space-y-1.5">
             <div className="flex items-center justify-between text-xs gap-3">
-              <span className="font-medium text-[#0F2442] dark:text-slate-200 truncate">
+              <span className="font-medium text-[#0F172A] dark:text-slate-200 truncate">
                 {row.defectType}
               </span>
-              <span className="font-mono tabular-nums text-[#5B6B84] dark:text-slate-400 shrink-0">
-                <strong className="text-[#0F2442] dark:text-slate-100">{row.defectiveQty}</strong> units · {row.sharePct}% · cum {row.cumulativePct}%
+              <span className="font-mono tabular-nums text-[#475569] dark:text-slate-400 shrink-0">
+                <strong className="text-[#0F172A] dark:text-slate-100">{row.defectiveQty}</strong> units · {row.sharePct}% · cum {row.cumulativePct}%
               </span>
             </div>
-            <div className="relative h-2 bg-[#F6F8FC] dark:bg-[#162947] rounded-xs overflow-hidden">
+            <div className="relative h-2 bg-[#F8FAFC] dark:bg-[#13294B] rounded-xs overflow-hidden">
               <div
                 className={`h-full rounded-xs ${
-                  isVitalFew ? 'bg-[#F06262]' : 'bg-[#D49A1A]'
+                  isVitalFew ? 'bg-[#F06262]' : 'bg-[#D4AF37]'
                 }`}
                 style={{ width: `${widthPct}%` }}
               />

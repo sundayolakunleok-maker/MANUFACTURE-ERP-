@@ -199,10 +199,10 @@ export function DashboardHome({
   };
 
   const barBg: Record<string, string> = {
-    blue: 'bg-[#1D4ED8]',
-    teal: 'bg-[#0F2D5C]',
-    emerald: 'bg-[#1D4ED8]',
-    amber: 'bg-[#D49A1A]',
+    blue: 'bg-[#0A4DA2]',
+    teal: 'bg-[#063A7A]',
+    emerald: 'bg-[#0A4DA2]',
+    amber: 'bg-[#D4AF37]',
     rose: 'bg-[#F06262]',
   };
 
@@ -243,28 +243,28 @@ export function DashboardHome({
   return (
     <div className="space-y-6">
       {/* Executive Workspace Header */}
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.04)] flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.04)] flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#5B6B84] dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#475569] dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5 font-mono">
-              <Calendar className="w-3.5 h-3.5 text-[#D49A1A]" />
+              <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
               {formattedToday}
             </span>
             <span>·</span>
             <span>{analytics.inProgressOrders} active work orders</span>
             <span>·</span>
-            <span className={analytics.anomalies.length > 0 ? 'text-[#D94848] dark:text-[#FCA5A5] font-medium' : ''}>
+            <span className={analytics.anomalies.length > 0 ? 'text-[#DC2626] dark:text-[#FCA5A5] font-medium' : ''}>
               {analytics.anomalies.length} operational alerts
             </span>
           </div>
-          <h2 className="font-display text-xl font-bold text-[#0F2442] dark:text-white tracking-tight">
+          <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-white tracking-tight">
             {companyName || 'Plant Operations'} — Executive Overview
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Date Range Filter Selector */}
-          <div className="inline-flex items-center bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md p-0.5 text-xs">
+          <div className="inline-flex items-center bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md p-0.5 text-xs">
             {(['ALL', '30D', '90D', 'YTD', 'CUSTOM'] as RangePreset[]).map((key) => (
               <button
                 key={key}
@@ -272,8 +272,8 @@ export function DashboardHome({
                 onClick={() => setPreset(key)}
                 className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
                   preset === key
-                    ? 'bg-[#1D4ED8] text-white shadow-xs font-semibold'
-                    : 'text-[#5B6B84] dark:text-slate-400 hover:text-[#0F2442] dark:hover:text-white'
+                    ? 'bg-[#0A4DA2] text-white shadow-xs font-semibold'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {key === 'ALL' ? 'All Time' : key}
@@ -287,14 +287,14 @@ export function DashboardHome({
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="px-2 py-1 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md font-mono text-xs"
+                className="px-2 py-1 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md font-mono text-xs"
               />
-              <span className="text-[#5B6B84]">to</span>
+              <span className="text-[#475569]">to</span>
               <input
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="px-2 py-1 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md font-mono text-xs"
+                className="px-2 py-1 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md font-mono text-xs"
               />
             </div>
           )}
@@ -303,18 +303,18 @@ export function DashboardHome({
             type="button"
             disabled={refreshing}
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2442] dark:text-slate-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#162947] rounded-md whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-slate-200 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] rounded-md whitespace-nowrap"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#0A4DA2] dark:text-[#60A5FA] ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
           </button>
 
           <button
             type="button"
             onClick={handleExportSummary}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2442] dark:text-slate-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#FEF9E7] dark:hover:bg-[#162947] rounded-md whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-slate-200 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#FFFDF5] dark:hover:bg-[#13294B] rounded-md whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#D49A1A]" />
+            <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
             Export Summary
           </button>
 
@@ -322,15 +322,15 @@ export function DashboardHome({
             <button
               type="button"
               onClick={() => setCustomizeOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2442] dark:text-slate-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#162947] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-slate-200 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] rounded-md whitespace-nowrap"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#0A4DA2] dark:text-[#60A5FA]" />
               Widgets
             </button>
 
             {customizeOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg shadow-xl p-3 space-y-2 z-40">
-                <div className="text-[11px] font-semibold text-[#5B6B84] dark:text-slate-400">
+              <div className="absolute right-0 mt-1.5 w-56 bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg shadow-xl p-3 space-y-2 z-40">
+                <div className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                   Dashboard Sections
                 </div>
                 {(
@@ -342,14 +342,14 @@ export function DashboardHome({
                 ).map((item) => (
                   <label
                     key={item.key}
-                    className="flex items-center justify-between text-xs text-[#0F2442] dark:text-slate-200 py-1 cursor-pointer"
+                    className="flex items-center justify-between text-xs text-[#0F172A] dark:text-slate-200 py-1 cursor-pointer"
                   >
                     <span>{item.label}</span>
                     <input
                       type="checkbox"
                       checked={prefs[item.key]}
                       onChange={() => updatePref(item.key)}
-                      className="rounded border-[#DCE5F2] text-[#1D4ED8]"
+                      className="rounded border-[#E2E8F0] text-[#0A4DA2]"
                     />
                   </label>
                 ))}
@@ -361,12 +361,12 @@ export function DashboardHome({
 
       {/* Onboarding Empty State */}
       {isEmptyPlant && (
-        <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-[0_1px_2px_rgba(15,45,92,0.04)]">
+        <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-[0_1px_2px_rgba(15,45,92,0.04)]">
           <div className="space-y-1 max-w-2xl">
-            <h3 className="text-base font-semibold text-[#0F2442] dark:text-white">
+            <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
               Initialize Your Manufacturing Workspace
             </h3>
-            <p className="text-sm text-[#5B6B84] dark:text-slate-400">
+            <p className="text-sm text-[#475569] dark:text-slate-400">
               Add machines, catalog SKUs, and production orders manually, or load a sample manufacturing plant dataset to inspect real BOM deductions, perpetual inventory math, QC Pareto, and forecasting.
             </p>
           </div>
@@ -374,9 +374,9 @@ export function DashboardHome({
             type="button"
             disabled={seeding}
             onClick={onSeedSampleData}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
-            <Database className="w-4 h-4 text-[#F3C64F]" />
+            <Database className="w-4 h-4 text-[#F9E2AF]" />
             {seeding ? 'Loading Sample Plant...' : 'Load Sample Plant Data'}
           </button>
         </div>
@@ -390,26 +390,26 @@ export function DashboardHome({
               key={k.label}
               type="button"
               onClick={() => onNavigate(k.mod)}
-              className="group text-left bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] hover:border-[#1D4ED8] dark:hover:border-[#3B82F6] rounded-xl p-4 transition-colors shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-2"
+              className="group text-left bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] hover:border-[#0A4DA2] dark:hover:border-[#3B82F6] rounded-xl p-4 transition-colors shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#5B6B84] dark:text-slate-400 truncate">
+                <span className="text-xs font-medium text-[#475569] dark:text-slate-400 truncate">
                   {k.label}
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#DCE5F2] dark:text-[#1E3356] group-hover:text-[#1D4ED8] shrink-0" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#E2E8F0] dark:text-[#1E3A5F] group-hover:text-[#0A4DA2] shrink-0" />
               </div>
-              <div className="text-2xl font-bold font-mono tabular-nums tracking-tight text-[#0F2442] dark:text-white truncate">
+              <div className="text-2xl font-bold font-mono tabular-nums tracking-tight text-[#0F172A] dark:text-white truncate">
                 {k.value}
               </div>
               {k.progress !== undefined && (
-                <div className="h-1.5 w-full bg-[#F6F8FC] dark:bg-[#162947] rounded-xs overflow-hidden">
+                <div className="h-1.5 w-full bg-[#F8FAFC] dark:bg-[#13294B] rounded-xs overflow-hidden">
                   <div
                     className={`h-full rounded-xs ${barBg[k.progressTone || 'blue']}`}
                     style={{ width: `${Math.max(3, Math.min(100, k.progress))}%` }}
                   />
                 </div>
               )}
-              <div className="text-[11px] text-[#5B6B84] dark:text-slate-400 truncate">
+              <div className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                 {k.sub}
               </div>
             </button>
@@ -421,20 +421,20 @@ export function DashboardHome({
       {prefs.showCharts && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Chart 1: Production Output Planned vs Actual */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                   Production Output: Target vs Actual
                 </h3>
-                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   Monthly produced units compared to scheduled plan
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('production-overview')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 Overview <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -443,20 +443,20 @@ export function DashboardHome({
           </section>
 
           {/* Chart 2: Orders by Execution Status */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                   Production Orders by Status
                 </h3>
-                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   {analytics.totalProductionOrders} orders in selected period
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('production-orders')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 All orders <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -472,20 +472,20 @@ export function DashboardHome({
           </section>
 
           {/* Chart 3: Inventory Movement Trend */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                   Inventory Movement Trend
                 </h3>
-                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   Monthly IN receipts vs OUT material issues
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('inventory-management')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 Stock overview <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -494,20 +494,20 @@ export function DashboardHome({
           </section>
 
           {/* Chart 4: Quality & Defect Yield */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                   Quality &amp; Defect Yield
                 </h3>
-                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   {analytics.defectRatePct}% unit defect rate across {analytics.totalInspections} inspections
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('analytics')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 Pareto <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -520,27 +520,27 @@ export function DashboardHome({
           </section>
 
           {/* Chart 5: Machine Utilization */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                   Machine Capacity Utilization
                 </h3>
-                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   Produced output against rated daily equipment capacity
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('machines')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 Machines <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {analytics.machineUtilization.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+              <div className="py-10 text-center text-xs text-[#475569] dark:text-slate-400">
                 No shop-floor equipment registered yet.
               </div>
             ) : (
@@ -548,16 +548,16 @@ export function DashboardHome({
                 {analytics.machineUtilization.slice(0, 5).map((m) => (
                   <div key={m.machine.id} className="space-y-1">
                     <div className="flex items-center justify-between text-xs gap-3">
-                      <span className="font-medium text-[#0F2442] dark:text-slate-200 truncate">
+                      <span className="font-medium text-[#0F172A] dark:text-slate-200 truncate">
                         {m.machine.machineName}
                       </span>
-                      <span className="font-mono tabular-nums text-[#5B6B84] dark:text-slate-400 shrink-0">
-                        <strong className="text-[#0F2442] dark:text-slate-100">{m.utilizationPct}%</strong> · {m.totalProduced.toLocaleString()} units
+                      <span className="font-mono tabular-nums text-[#475569] dark:text-slate-400 shrink-0">
+                        <strong className="text-[#0F172A] dark:text-slate-100">{m.utilizationPct}%</strong> · {m.totalProduced.toLocaleString()} units
                       </span>
                     </div>
-                    <div className="h-2 bg-[#F6F8FC] dark:bg-[#162947] rounded-xs overflow-hidden">
+                    <div className="h-2 bg-[#F8FAFC] dark:bg-[#13294B] rounded-xs overflow-hidden">
                       <div
-                        className="h-full bg-[#1D4ED8] dark:bg-[#3B82F6] rounded-xs"
+                        className="h-full bg-[#0A4DA2] dark:bg-[#3B82F6] rounded-xs"
                         style={{ width: `${Math.max(4, Math.min(100, m.utilizationPct))}%` }}
                       />
                     </div>
@@ -568,20 +568,20 @@ export function DashboardHome({
           </section>
 
           {/* Chart 6: Expense Trends */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+                <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                   Operating Expense Trend
                 </h3>
-                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   Chronological approved/paid vs pending expenses
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('financial-reports')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 Financials <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -595,30 +595,30 @@ export function DashboardHome({
       {prefs.showOperations && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {/* 1. Recent Production Orders */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Recent Production Orders
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('production-orders')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline"
               >
                 View all
               </button>
             </div>
             {analytics.recentOrders.length === 0 ? (
-              <p className="text-xs text-[#5B6B84] py-8 text-center">No production orders yet.</p>
+              <p className="text-xs text-[#475569] py-8 text-center">No production orders yet.</p>
             ) : (
-              <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {analytics.recentOrders.slice(0, 5).map((po) => (
                   <div key={po.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0">
-                      <div className="font-medium text-[#0F2442] dark:text-slate-100 truncate">
+                      <div className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
                         {po.poId} — {po.productName}
                       </div>
-                      <div className="text-[#5B6B84] dark:text-slate-400 font-mono">
+                      <div className="text-[#475569] dark:text-slate-400 font-mono">
                         {po.actualQty}/{po.plannedQty} · {po.startDate || '—'}
                       </div>
                     </div>
@@ -630,37 +630,37 @@ export function DashboardHome({
           </section>
 
           {/* 2. Low Stock Items */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Low Stock &amp; Reorder Items
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('inventory-management')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline"
               >
                 Manage stock
               </button>
             </div>
             {watchItems.length === 0 ? (
-              <p className="text-xs text-[#5B6B84] py-8 text-center">
+              <p className="text-xs text-[#475569] py-8 text-center">
                 All catalog items are above reorder thresholds.
               </p>
             ) : (
-              <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {watchItems.map((s) => (
                   <div key={s.item.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0">
-                      <div className="font-medium text-[#0F2442] dark:text-slate-100 truncate">
+                      <div className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
                         {s.item.itemName}
                       </div>
-                      <div className="text-[#5B6B84] dark:text-slate-400">
+                      <div className="text-[#475569] dark:text-slate-400">
                         Reorder at {s.item.reorderLevel} {s.item.unit}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="font-mono tabular-nums font-semibold text-[#0F2442] dark:text-slate-100">
+                      <div className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-slate-100">
                         {s.onHand.toFixed(1)} {s.item.unit}
                       </div>
                       <StatusText value={s.health} />
@@ -672,34 +672,34 @@ export function DashboardHome({
           </section>
 
           {/* 3. Machines Requiring Maintenance */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Machines Requiring Service
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('maintenance-history')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline"
               >
                 Service log
               </button>
             </div>
             {watchMachines.length === 0 ? (
-              <p className="text-xs text-[#5B6B84] py-8 text-center">
+              <p className="text-xs text-[#475569] py-8 text-center">
                 No overdue or upcoming service within 7 days.
               </p>
             ) : (
-              <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {watchMachines.map((m) => (
                   <div key={m.machine.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 flex items-center gap-2">
-                      <Wrench className="w-3.5 h-3.5 text-[#D49A1A] shrink-0" />
+                      <Wrench className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                       <div className="min-w-0">
-                        <div className="font-medium text-[#0F2442] dark:text-slate-100 truncate">
+                        <div className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
                           {m.machine.machineName}
                         </div>
-                        <div className="text-[#5B6B84] dark:text-slate-400">
+                        <div className="text-[#475569] dark:text-slate-400">
                           Due {m.machine.nextMaintenance} · {m.machine.location}
                         </div>
                       </div>
@@ -712,34 +712,34 @@ export function DashboardHome({
           </section>
 
           {/* 4. Pending Quality Inspections */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Pending Quality Inspections
               </h3>
               <button
                 type="button"
                 onClick={() => onQuickCreate('quality-control')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline"
               >
                 Log QC
               </button>
             </div>
             {analytics.pendingQcOrders.length === 0 ? (
-              <p className="text-xs text-[#5B6B84] py-8 text-center">
+              <p className="text-xs text-[#475569] py-8 text-center">
                 All active/completed production batches have QC logs.
               </p>
             ) : (
-              <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {analytics.pendingQcOrders.slice(0, 5).map((po) => (
                   <div key={po.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 flex items-center gap-2">
-                      <ClipboardCheck className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" />
+                      <ClipboardCheck className="w-3.5 h-3.5 text-[#0A4DA2] shrink-0" />
                       <div className="min-w-0">
-                        <div className="font-medium text-[#0F2442] dark:text-slate-100 truncate">
+                        <div className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
                           {po.poId} — {po.productName}
                         </div>
-                        <div className="text-[#5B6B84] dark:text-slate-400">
+                        <div className="text-[#475569] dark:text-slate-400">
                           Batch {po.batchNo || 'N/A'} · {po.actualQty || po.plannedQty} units
                         </div>
                       </div>
@@ -752,30 +752,30 @@ export function DashboardHome({
           </section>
 
           {/* 5. Recent Activity Feed */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Recent Plant Activity
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('inventory')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline"
               >
                 Ledger
               </button>
             </div>
             {recentFeed.length === 0 ? (
-              <p className="text-xs text-[#5B6B84] py-8 text-center">No recent activity logged yet.</p>
+              <p className="text-xs text-[#475569] py-8 text-center">No recent activity logged yet.</p>
             ) : (
-              <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {recentFeed.map((ev) => (
                   <div key={ev.id} className="py-2.5 space-y-0.5 text-xs">
-                    <div className="font-medium text-[#0F2442] dark:text-slate-100 truncate">
+                    <div className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
                       {ev.title}
                     </div>
-                    <div className="text-[#5B6B84] dark:text-slate-400 truncate">{ev.detail}</div>
-                    <div className="text-[11px] font-mono text-[#5B6B84]">{ev.meta}</div>
+                    <div className="text-[#475569] dark:text-slate-400 truncate">{ev.detail}</div>
+                    <div className="text-[11px] font-mono text-[#475569]">{ev.meta}</div>
                   </div>
                 ))}
               </div>
@@ -783,43 +783,43 @@ export function DashboardHome({
           </section>
 
           {/* 6. Operational Alerts & Anomalies */}
-          <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+          <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Operational Alerts
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('analytics')}
-                className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                className="text-xs font-medium text-[#0A4DA2] dark:text-[#60A5FA] hover:underline"
               >
                 Intelligence
               </button>
             </div>
             {analytics.anomalies.length === 0 ? (
-              <p className="text-xs text-[#5B6B84] py-8 text-center">
+              <p className="text-xs text-[#475569] py-8 text-center">
                 No statistical spikes or threshold anomalies detected.
               </p>
             ) : (
-              <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {analytics.anomalies.slice(0, 5).map((a) => (
                   <div key={a.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
                     <div className="min-w-0 flex items-start gap-2">
                       <AlertTriangle
                         className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
-                          a.severity === 'critical' ? 'text-[#F06262]' : 'text-[#D49A1A]'
+                          a.severity === 'critical' ? 'text-[#F06262]' : 'text-[#D4AF37]'
                         }`}
                       />
                       <div className="min-w-0">
-                        <div className="font-medium text-[#0F2442] dark:text-slate-100 truncate">
+                        <div className="font-medium text-[#0F172A] dark:text-slate-100 truncate">
                           {a.title}
                         </div>
-                        <div className="text-[#5B6B84] dark:text-slate-400 line-clamp-2">
+                        <div className="text-[#475569] dark:text-slate-400 line-clamp-2">
                           {a.detail}
                         </div>
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums font-semibold text-[#0F2442] dark:text-slate-200 shrink-0">
+                    <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-slate-200 shrink-0">
                       {a.metric}
                     </span>
                   </div>

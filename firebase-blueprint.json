@@ -32,7 +32,7 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "username": { "type": "string", "maxLength": 60 },
-        "role": { "type": "string", "enum": ["Superadmin", "Admin", "Manager", "Operator", "QC", "User"] },
+        "role": { "type": "string", "enum": ["Superadmin", "Admin", "FinanceOfficer", "WarehouseOfficer", "SalesOfficer", "Manager", "Operator", "QC", "User"] },
         "department": { "type": "string", "maxLength": 80 },
         "status": { "type": "string", "enum": ["Active", "Suspended"] },
         "grantedBy": { "type": "string", "maxLength": 128 },
@@ -49,7 +49,7 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "username": { "type": "string", "maxLength": 60 },
-        "role": { "type": "string", "enum": ["Superadmin", "Admin", "Manager", "Operator", "QC", "User"] },
+        "role": { "type": "string", "enum": ["Superadmin", "Admin", "FinanceOfficer", "WarehouseOfficer", "SalesOfficer", "Manager", "Operator", "QC", "User"] },
         "department": { "type": "string", "maxLength": 80 },
         "status": { "type": "string", "enum": ["Active", "Suspended"] },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -78,7 +78,7 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "email": { "type": "string", "format": "email", "maxLength": 200 },
-        "requestedRole": { "type": "string", "enum": ["Admin", "Manager", "Operator", "QC", "User"] },
+        "requestedRole": { "type": "string", "enum": ["Admin", "FinanceOfficer", "WarehouseOfficer", "SalesOfficer", "Manager", "Operator", "QC", "User"] },
         "department": { "type": "string", "maxLength": 80 },
         "note": { "type": "string", "maxLength": 400 },
         "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
@@ -89,7 +89,7 @@
     },
     "CompanyProfile": {
       "title": "Company Profile",
-      "description": "Plant/organization profile and branding metadata.",
+      "description": "Plant/organization profile, sales backorder policy, and branding metadata.",
       "type": "object",
       "properties": {
         "name": { "type": "string", "minLength": 1, "maxLength": 160 },
@@ -99,8 +99,11 @@
         "country": { "type": "string", "maxLength": 100 },
         "postalCode": { "type": "string", "maxLength": 30 },
         "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "website": { "type": "string", "maxLength": 200 },
         "currency": { "type": "string", "maxLength": 10 },
         "logoDataUrl": { "type": "string", "maxLength": 260000 },
+        "allowBackorders": { "type": "boolean" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -172,7 +175,7 @@
         "transactionType": { "type": "string", "enum": ["IN", "OUT", "ADJUST"] },
         "quantity": { "type": "number" },
         "transactionDate": { "type": "string", "minLength": 1, "maxLength": 20 },
-        "referenceType": { "type": "string", "enum": ["MANUAL", "PURCHASE", "PRODUCTION", "ADJUSTMENT"] },
+        "referenceType": { "type": "string", "enum": ["MANUAL", "PURCHASE", "PRODUCTION", "ADJUSTMENT", "SALE", "REFUND"] },
         "referenceId": { "type": "string", "maxLength": 128 },
         "remark": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" }
@@ -226,7 +229,7 @@
     },
     "ContactPrivate": {
       "title": "Private Contact Details",
-      "description": "Isolated PII (email, phone, address) for employees and suppliers.",
+      "description": "Isolated PII (email, phone, address) for employees, suppliers, and customers.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -278,7 +281,7 @@
     },
     "Expense": {
       "title": "Expense",
-      "description": "Plant operational expense with approval workflow.",
+      "description": "Plant operational expense with Executive Director approval workflow.",
       "type": "object",
       "properties": {
         "workspaceId": { "type": "string", "enum": ["main"] },
@@ -292,6 +295,16 @@
         "approvedBy": { "type": "string", "maxLength": 120 },
         "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "Paid"] },
         "department": { "type": "string", "maxLength": 80 },
+        "workflowStatus": { "type": "string", "maxLength": 40 },
+        "businessReason": { "type": "string", "maxLength": 400 },
+        "supportingRef": { "type": "string", "maxLength": 160 },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "submittedByName": { "type": "string", "maxLength": 120 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewComment": { "type": "string", "maxLength": 400 },
+        "executedRef": { "type": "string", "maxLength": 120 },
+        "executedDate": { "type": "string", "maxLength": 20 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -366,13 +379,384 @@
         "workspaceId": { "type": "string", "enum": ["main"] },
         "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "action": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE", "STOCK_IN", "STOCK_OUT", "SEED", "BACKUP", "ROLE_CHANGE"] },
+        "action": { "type": "string", "enum": ["CREATE", "UPDATE", "DELETE", "STOCK_IN", "STOCK_OUT", "SEED", "BACKUP", "ROLE_CHANGE", "APPROVE", "REJECT", "RETURN", "EXECUTE", "REVERSAL"] },
         "entityType": { "type": "string", "minLength": 1, "maxLength": 60 },
         "entityId": { "type": "string", "maxLength": 128 },
         "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["workspaceId", "actorUid", "actorName", "action", "entityType", "summary", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer Profile",
+      "description": "Customer account master with credit policy and running balance (contact PII isolated in private subcollection).",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "dateRegistered": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "creditLimit": { "type": "number" },
+        "openingBalance": { "type": "number" },
+        "totalPurchases": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "orderCount": { "type": "number" },
+        "lastPurchaseDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Suspended"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "customerCode", "name", "dateRegistered", "creditLimit", "openingBalance", "totalPurchases", "totalPaid", "outstandingBalance", "orderCount", "status", "createdAt", "updatedAt"]
+    },
+    "SalesOrder": {
+      "title": "Sales Order",
+      "description": "Customer sales order / invoice with server-validated line items, totals, and approval/release tracking.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "receiptNo": { "type": "string", "maxLength": 60 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "saleDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "transactionType": { "type": "string", "enum": ["Full Payment", "Part Payment", "Credit Sale"] },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "totalQuantity": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "taxRate": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "pendingPaymentAmount": { "type": "number" },
+        "outstandingAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Partially Paid", "Unpaid", "Overdue", "Refunded", "Reversed"] },
+        "releaseStatus": { "type": "string", "enum": ["Not Requested", "Pending Approval", "Approved", "Rejected", "Released"] },
+        "creditExceptionRequired": { "type": "boolean" },
+        "creditExceptionApproved": { "type": "boolean" },
+        "processedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "processedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "invoiceNo", "customerId", "customerCode", "customerName", "saleDate", "transactionType", "totalQuantity", "subtotal", "discountTotal", "taxRate", "taxTotal", "grandTotal", "amountPaid", "pendingPaymentAmount", "outstandingAmount", "paymentStatus", "releaseStatus", "creditExceptionRequired", "creditExceptionApproved", "processedByUid", "processedByName", "idempotencyKey", "items", "createdAt", "updatedAt"]
+    },
+    "SaleItem": {
+      "title": "Sale Line Item",
+      "description": "Normalized product line record belonging to a sales order.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "saleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "saleDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "lineTotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "saleId", "invoiceNo", "customerId", "saleDate", "itemId", "sku", "itemName", "unit", "quantity", "unitPrice", "discountAmount", "lineTotal", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Sales Invoice",
+      "description": "Formal invoice issued for a customer purchase.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "saleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "issueDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "grandTotal": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "status": { "type": "string", "enum": ["Paid", "Partially Paid", "Unpaid", "Overdue", "Refunded", "Reversed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "invoiceNo", "saleId", "customerId", "customerCode", "customerName", "issueDate", "grandTotal", "amountPaid", "balanceDue", "status", "createdAt", "updatedAt"]
+    },
+    "CustomerPayment": {
+      "title": "Customer Payment Verification Request",
+      "description": "Incoming customer payment requiring Executive Director verification before posting to customer balance.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "paymentRef": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "saleId": { "type": "string", "maxLength": 128 },
+        "invoiceNo": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Bank Transfer", "POS", "Mobile Payment", "Other"] },
+        "paymentDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "bankReference": { "type": "string", "maxLength": 120 },
+        "evidenceNote": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["Draft", "Submitted", "Pending Approval", "Returned for Correction", "Approved", "Rejected", "Processing", "Completed", "Cancelled"] },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submittedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewComment": { "type": "string", "maxLength": 400 },
+        "receiptId": { "type": "string", "maxLength": 128 },
+        "receiptNo": { "type": "string", "maxLength": 60 },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "paymentRef", "customerId", "customerCode", "customerName", "amount", "paymentMethod", "paymentDate", "status", "submittedByUid", "submittedByName", "idempotencyKey", "createdAt", "updatedAt"]
+    },
+    "ReceiptRecord": {
+      "title": "Receipt / Document Record",
+      "description": "Immutable printable invoice, sales receipt, or payment receipt.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "receiptNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "invoiceNo": { "type": "string", "maxLength": 60 },
+        "documentKind": { "type": "string", "enum": ["INVOICE", "SALES_RECEIPT", "PAYMENT_RECEIPT"] },
+        "saleId": { "type": "string", "maxLength": 128 },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "customerAddress": { "type": "string", "maxLength": 300 },
+        "transactionDateTime": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "processedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "previousBalance": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Partially Paid", "Unpaid", "Overdue", "Refunded", "Reversed"] },
+        "items": { "type": "array" },
+        "reprintCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "receiptNo", "documentKind", "customerId", "customerCode", "customerName", "transactionDateTime", "processedByName", "subtotal", "discountTotal", "taxTotal", "grandTotal", "amountPaid", "previousBalance", "remainingBalance", "paymentStatus", "items", "reprintCount", "createdAt"]
+    },
+    "CustomerLedgerEntry": {
+      "title": "Customer Ledger Transaction",
+      "description": "Immutable chronological account statement debit/credit entry.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "entryDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "entryType": { "type": "string", "enum": ["OPENING", "SALE", "PAYMENT", "REFUND", "REVERSAL", "ADJUSTMENT"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "referenceType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "referenceNo": { "type": "string", "maxLength": 60 },
+        "debit": { "type": "number" },
+        "credit": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "customerId", "customerName", "entryDate", "entryType", "description", "referenceType", "debit", "credit", "balanceAfter", "actorUid", "actorName", "createdAt"]
+    },
+    "GoodsReleaseRequest": {
+      "title": "Goods Release Request",
+      "description": "Authorization request for Executive Director approval prior to single-time warehouse stock dispatch.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "releaseNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "saleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "items": { "type": "array" },
+        "totalOrderValue": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "requestedReleaseDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "creditExceptionRequested": { "type": "boolean" },
+        "creditExceptionApproved": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Draft", "Submitted", "Pending Approval", "Returned for Correction", "Approved", "Rejected", "Processing", "Completed", "Cancelled"] },
+        "stockDeducted": { "type": "boolean" },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submittedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewComment": { "type": "string", "maxLength": 400 },
+        "dispatchedByUid": { "type": "string", "maxLength": 128 },
+        "dispatchedByName": { "type": "string", "maxLength": 120 },
+        "dispatchedAtIso": { "type": "string", "maxLength": 40 },
+        "dispatchNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "releaseNo", "saleId", "invoiceNo", "customerId", "customerCode", "customerName", "items", "totalOrderValue", "amountPaid", "outstandingBalance", "reason", "requestedReleaseDate", "creditExceptionRequested", "creditExceptionApproved", "status", "stockDeducted", "submittedByUid", "submittedByName", "createdAt", "updatedAt"]
+    },
+    "OutgoingPaymentRequest": {
+      "title": "Outgoing Payment Request",
+      "description": "Disbursement request requiring Executive Director approval before finance execution and reconciliation.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requestNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "beneficiaryName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "beneficiaryAccount": { "type": "string", "maxLength": 160 },
+        "paymentCategory": { "type": "string", "enum": ["Supplier", "Contractor", "Staff", "Operational", "Refund", "Other"] },
+        "paymentPurpose": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "relatedRefType": { "type": "string", "enum": ["PURCHASE", "EXPENSE", "REFUND", "GENERAL"] },
+        "relatedRefId": { "type": "string", "maxLength": 128 },
+        "relatedRefNo": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Bank Transfer", "Cash", "Cheque", "POS", "Other"] },
+        "requestedDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "supportingRef": { "type": "string", "maxLength": 160 },
+        "department": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Draft", "Submitted", "Pending Approval", "Returned for Correction", "Approved", "Rejected", "Processing", "Completed", "Cancelled"] },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submittedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewComment": { "type": "string", "maxLength": 400 },
+        "executedRef": { "type": "string", "maxLength": 120 },
+        "executedDate": { "type": "string", "maxLength": 20 },
+        "executedByUid": { "type": "string", "maxLength": 128 },
+        "executedByName": { "type": "string", "maxLength": 120 },
+        "executionNotes": { "type": "string", "maxLength": 400 },
+        "idempotencyKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "requestNo", "beneficiaryName", "paymentCategory", "paymentPurpose", "relatedRefType", "amount", "paymentMethod", "requestedDate", "status", "submittedByUid", "submittedByName", "idempotencyKey", "createdAt", "updatedAt"]
+    },
+    "PurchaseRequest": {
+      "title": "Purchase Request",
+      "description": "Procurement requisition requiring Executive Director approval prior to PO issuance.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requestNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "maxLength": 60 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "quantity": { "type": "number" },
+        "currentStockLevel": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "deliveryTerms": { "type": "string", "maxLength": 160 },
+        "expectedDeliveryDate": { "type": "string", "maxLength": 20 },
+        "reasonForPurchase": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "supportingQuoteRef": { "type": "string", "maxLength": 160 },
+        "department": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Draft", "Submitted", "Pending Approval", "Returned for Correction", "Approved", "Rejected", "Processing", "Completed", "Cancelled"] },
+        "convertedPoId": { "type": "string", "maxLength": 128 },
+        "convertedPoNumber": { "type": "string", "maxLength": 60 },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submittedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewComment": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "requestNo", "supplierName", "itemId", "itemName", "quantity", "currentStockLevel", "unitCost", "totalCost", "reasonForPurchase", "status", "submittedByUid", "submittedByName", "createdAt", "updatedAt"]
+    },
+    "RefundRequest": {
+      "title": "Refund / Sales Reversal Request",
+      "description": "Controlled refund or reversal request requiring Executive Director approval before balance credit or stock restoration.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "refundNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "saleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "refundType": { "type": "string", "enum": ["REFUND", "REVERSAL"] },
+        "amount": { "type": "number" },
+        "restoreStock": { "type": "boolean" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["Draft", "Submitted", "Pending Approval", "Returned for Correction", "Approved", "Rejected", "Processing", "Completed", "Cancelled"] },
+        "submittedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submittedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedByName": { "type": "string", "maxLength": 120 },
+        "reviewComment": { "type": "string", "maxLength": 400 },
+        "stockRestored": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "refundNo", "saleId", "invoiceNo", "customerId", "customerName", "refundType", "amount", "restoreStock", "reason", "status", "submittedByUid", "submittedByName", "stockRestored", "createdAt", "updatedAt"]
+    },
+    "ApprovalAuditLog": {
+      "title": "Approval Workflow Audit Log",
+      "description": "Immutable trail of submissions, approvals, rejections, returns, dispatches, and executions.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "action": { "type": "string", "enum": ["SUBMIT", "APPROVE", "REJECT", "RETURN", "EXECUTE", "DISPATCH", "RESUBMIT", "REVERSAL"] },
+        "requestType": { "type": "string", "enum": ["GOODS_RELEASE", "INCOMING_PAYMENT", "OUTGOING_PAYMENT", "EXPENSE", "PURCHASE_REQUEST", "REFUND", "SALE"] },
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requestRef": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "amount": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "actorUid", "actorName", "actorRole", "action", "requestType", "requestId", "requestRef", "amount", "createdAt"]
+    },
+    "IdempotencyKey": {
+      "title": "Idempotency Control Key",
+      "description": "Create-once lock document preventing duplicate financial or stock mutations.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "enum": ["main"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "actorUid", "action", "createdAt"]
     }
   },
   "firestore": {
@@ -402,7 +786,7 @@
     },
     "/company/{docId}": {
       "schema": { "$ref": "#/entities/CompanyProfile" },
-      "description": "Organization branding and contact settings."
+      "description": "Organization branding, policy, and contact settings."
     },
     "/manage_lists/{itemId}": {
       "schema": { "$ref": "#/entities/ManageListItem" },
@@ -446,7 +830,7 @@
     },
     "/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/Expense" },
-      "description": "Operational expense records."
+      "description": "Operational expense records & approval state."
     },
     "/quality_control/{qcId}": {
       "schema": { "$ref": "#/entities/QualityControl" },
@@ -463,6 +847,62 @@
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Immutable activity audit trail."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer master profiles without contact PII."
+    },
+    "/customers/{customerId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ContactPrivate" },
+      "description": "Isolated contact PII (email, phone, address) for customers."
+    },
+    "/sales_orders/{saleId}": {
+      "schema": { "$ref": "#/entities/SalesOrder" },
+      "description": "Customer sales orders and invoices."
+    },
+    "/sale_items/{lineId}": {
+      "schema": { "$ref": "#/entities/SaleItem" },
+      "description": "Normalized line items for sales orders."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Sales invoice headers."
+    },
+    "/customer_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/CustomerPayment" },
+      "description": "Incoming customer payments pending or verified by Executive Director."
+    },
+    "/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/ReceiptRecord" },
+      "description": "Printable invoices, sales receipts, and payment receipts."
+    },
+    "/customer_ledger/{txId}": {
+      "schema": { "$ref": "#/entities/CustomerLedgerEntry" },
+      "description": "Immutable customer account statement transactions."
+    },
+    "/goods_releases/{releaseId}": {
+      "schema": { "$ref": "#/entities/GoodsReleaseRequest" },
+      "description": "Goods release approval requests and dispatch records."
+    },
+    "/outgoing_payments/{payReqId}": {
+      "schema": { "$ref": "#/entities/OutgoingPaymentRequest" },
+      "description": "Outgoing payment requests with approval & execution reconciliation."
+    },
+    "/purchase_requests/{prId}": {
+      "schema": { "$ref": "#/entities/PurchaseRequest" },
+      "description": "Purchase requests requiring Executive Director approval before PO conversion."
+    },
+    "/refund_requests/{refundId}": {
+      "schema": { "$ref": "#/entities/RefundRequest" },
+      "description": "Refund and sales reversal requests."
+    },
+    "/approval_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ApprovalAuditLog" },
+      "description": "Immutable approval decision & execution audit history."
+    },
+    "/idempotency_keys/{keyId}": {
+      "schema": { "$ref": "#/entities/IdempotencyKey" },
+      "description": "Create-once idempotency lock tokens."
     }
   }
 }

@@ -18,7 +18,9 @@ export type ReportTemplateType =
   | 'QC Report'
   | 'Expense Report'
   | 'Maintenance Report'
-  | 'Machine Utilization Report';
+  | 'Machine Utilization Report'
+  | 'Customer Sales Report'
+  | 'Customer Debtors Report';
 
 export type ReportsMode =
   | 'operational-reports'
@@ -186,6 +188,33 @@ export function ReportsView({
             Next_Service: m.nextMaintenance || 'Unscheduled',
           };
         });
+      case 'Customer Sales Report':
+        return dataset.salesOrders
+          .filter((r) => inRange(r.saleDate || ''))
+          .map((s) => ({
+            Invoice_No: s.invoiceNo,
+            Date: s.saleDate,
+            Customer_ID: s.customerCode,
+            Customer: s.customerName,
+            Transaction_Type: s.transactionType,
+            Grand_Total: s.grandTotal,
+            Confirmed_Paid: s.amountPaid,
+            Outstanding: s.outstandingAmount,
+            Payment_Status: s.paymentStatus,
+          }));
+      case 'Customer Debtors Report':
+        return dataset.customers
+          .filter((c) => c.outstandingBalance > 0)
+          .map((c) => ({
+            Customer_ID: c.customerCode,
+            Customer: c.name,
+            Category: c.category,
+            Credit_Limit: c.creditLimit,
+            Total_Purchases: c.totalPurchases,
+            Confirmed_Paid: c.totalPaid,
+            Outstanding_Balance: c.outstandingBalance,
+            Status: c.status,
+          }));
     }
   }, [reportType, dateFrom, dateTo, dataset]);
 
@@ -353,18 +382,55 @@ export function ReportsView({
           }))
         ),
     },
+    {
+      label: 'Customers & Sales Ledger',
+      count: dataset.customers.length + dataset.salesOrders.length,
+      onExport: () =>
+        exportRowsToExcel(
+          'Sales Orders',
+          'Customer_Sales_Orders',
+          dataset.salesOrders.map((s) => ({
+            Invoice_No: s.invoiceNo,
+            Date: s.saleDate,
+            Customer: s.customerName,
+            Grand_Total: s.grandTotal,
+            Amount_Paid: s.amountPaid,
+            Outstanding: s.outstandingAmount,
+            Payment_Status: s.paymentStatus,
+            Release_Status: s.releaseStatus,
+          }))
+        ),
+    },
+    {
+      label: 'Approval Workflow History',
+      count: dataset.approvalAuditLogs.length,
+      onExport: () =>
+        exportRowsToExcel(
+          'Approval History',
+          'Approval_Workflow_Logs',
+          dataset.approvalAuditLogs.map((a) => ({
+            Reference: a.requestRef,
+            Type: a.requestType,
+            Action: a.action,
+            Actor: a.actorName,
+            Role: a.actorRole,
+            Amount: a.amount,
+            Comment: a.comment,
+          }))
+        ),
+    },
   ];
 
   return (
     <div className="space-y-6">
       {mode === 'export-centre' && (
-        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 space-y-4">
+        <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h2 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Enterprise Export Centre
               </h2>
-              <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Generate standalone Excel workbooks by module or download a complete JSON workspace archive.
               </p>
             </div>
@@ -372,9 +438,9 @@ export function ReportsView({
               <button
                 type="button"
                 onClick={onBackupJson}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F2D5C] hover:bg-[#193F7A] rounded-md"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#063A7A] hover:bg-[#0A4DA2] rounded-md"
               >
-                <Download className="w-3.5 h-3.5 text-[#F3C64F]" />
+                <Download className="w-3.5 h-3.5 text-[#F9E2AF]" />
                 Download Full JSON Snapshot
               </button>
             )}
@@ -387,17 +453,17 @@ export function ReportsView({
                 type="button"
                 disabled={mod.count === 0}
                 onClick={mod.onExport}
-                className="text-left p-3.5 bg-[#F6F8FC] dark:bg-[#0A1526] hover:bg-[#FEF9E7] dark:hover:bg-[#162947] disabled:opacity-50 border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg flex items-center justify-between gap-2 transition-colors"
+                className="text-left p-3.5 bg-[#F8FAFC] dark:bg-[#07152B] hover:bg-[#FFFDF5] dark:hover:bg-[#13294B] disabled:opacity-50 border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg flex items-center justify-between gap-2 transition-colors"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#0F2442] dark:text-slate-100 truncate">
+                  <div className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 truncate">
                     {mod.label}
                   </div>
-                  <div className="text-[11px] font-mono text-[#5B6B84]">
+                  <div className="text-[11px] font-mono text-[#475569]">
                     {mod.count.toLocaleString()} records
                   </div>
                 </div>
-                <Download className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+                <Download className="w-4 h-4 text-[#0A4DA2] dark:text-[#60A5FA] shrink-0" />
               </button>
             ))}
           </div>
@@ -405,16 +471,16 @@ export function ReportsView({
       )}
 
       {/* Report Filter & Saved Presets */}
-      <div className="no-print bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 space-y-4">
+      <div className="no-print bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-400 mb-1.5">
+            <label className="block text-xs font-medium text-[#475569] dark:text-slate-400 mb-1.5">
               Report Template
             </label>
             <select
               value={reportType}
               onChange={(e) => setReportType(e.target.value as ReportTemplateType)}
-              className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-100"
+              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md text-[#0F172A] dark:text-slate-100"
             >
               <option value="Production Summary">Production Summary</option>
               <option value="Inventory Report">Inventory Report</option>
@@ -423,46 +489,48 @@ export function ReportsView({
               <option value="Expense Report">Expense Report</option>
               <option value="Maintenance Report">Maintenance Report</option>
               <option value="Machine Utilization Report">Machine Utilization Report</option>
+              <option value="Customer Sales Report">Customer Sales Report</option>
+              <option value="Customer Debtors Report">Customer Debtors Report</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-400 mb-1.5">
+            <label className="block text-xs font-medium text-[#475569] dark:text-slate-400 mb-1.5">
               Business Date From
             </label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-100"
+              className="w-full px-3 py-2 text-sm font-mono bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md text-[#0F172A] dark:text-slate-100"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-400 mb-1.5">
+            <label className="block text-xs font-medium text-[#475569] dark:text-slate-400 mb-1.5">
               Business Date To
             </label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-100"
+              className="w-full px-3 py-2 text-sm font-mono bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md text-[#0F172A] dark:text-slate-100"
             />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F2442] dark:text-slate-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#162947] rounded-md whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-slate-200 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] rounded-md whitespace-nowrap"
             >
-              <Printer className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <Printer className="w-3.5 h-3.5 text-[#0A4DA2]" />
               Print
             </button>
             <button
               type="button"
               disabled={!rows.length}
               onClick={() => exportRowsToExcel(reportType, reportType, rows)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-md whitespace-nowrap"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] disabled:opacity-50 rounded-md whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 text-[#F3C64F]" />
+              <Download className="w-3.5 h-3.5 text-[#F9E2AF]" />
               Export Excel
             </button>
             {(dateFrom || dateTo) && (
@@ -472,7 +540,7 @@ export function ReportsView({
                   setDateFrom('');
                   setDateTo('');
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-[#5B6B84] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md hover:bg-[#F6F8FC]"
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-[#475569] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md hover:bg-[#F8FAFC]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -481,7 +549,7 @@ export function ReportsView({
         </div>
 
         {/* Save Filter View */}
-        <div className="pt-3 border-t border-[#DCE5F2] dark:border-[#1E3356] flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1E3A5F] flex flex-wrap items-center justify-between gap-3">
           <form
             className="flex items-center gap-2"
             onSubmit={(e) => {
@@ -503,12 +571,12 @@ export function ReportsView({
               value={presetName}
               onChange={(e) => setPresetName(e.target.value)}
               placeholder="Save current filter view..."
-              className="px-2.5 py-1.5 text-xs bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md"
+              className="px-2.5 py-1.5 text-xs bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md"
             />
             <button
               type="submit"
               disabled={!presetName.trim()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#B47B09] dark:text-[#F3C64F] border border-[#D49A1A]/40 hover:bg-[#FEF9E7] dark:hover:bg-[#D49A1A]/15 disabled:opacity-50 rounded-md"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#B8860B] dark:text-[#F9E2AF] border border-[#D4AF37]/40 hover:bg-[#FFFDF5] dark:hover:bg-[#D4AF37]/15 disabled:opacity-50 rounded-md"
             >
               <Bookmark className="w-3 h-3" />
               Save View
@@ -520,7 +588,7 @@ export function ReportsView({
               {savedFilters.map((f) => (
                 <div
                   key={f.id}
-                  className="inline-flex items-center gap-1 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md px-2 py-1 text-xs"
+                  className="inline-flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md px-2 py-1 text-xs"
                 >
                   <button
                     type="button"
@@ -529,14 +597,14 @@ export function ReportsView({
                       setDateFrom(f.dateFrom);
                       setDateTo(f.dateTo);
                     }}
-                    className="font-medium text-[#0F2442] dark:text-slate-200 hover:text-[#1D4ED8]"
+                    className="font-medium text-[#0F172A] dark:text-slate-200 hover:text-[#0A4DA2]"
                   >
                     {f.name}
                   </button>
                   <button
                     type="button"
                     onClick={() => persistFilters(savedFilters.filter((x) => x.id !== f.id))}
-                    className="text-[#5B6B84] hover:text-[#D94848]"
+                    className="text-[#475569] hover:text-[#DC2626]"
                     title="Delete saved filter"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -549,26 +617,26 @@ export function ReportsView({
       </div>
 
       {/* Report Data Table */}
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
-        <div className="px-5 py-3 border-b border-[#DCE5F2] dark:border-[#1E3356] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#0F2442] dark:text-white">
-            <FileSpreadsheet className="w-4 h-4 text-[#1D4ED8]" />
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
+        <div className="px-5 py-3 border-b border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-white">
+            <FileSpreadsheet className="w-4 h-4 text-[#0A4DA2]" />
             <span>{reportType}</span>
           </div>
-          <span className="text-xs font-mono tabular-nums text-[#5B6B84] dark:text-slate-400">
+          <span className="text-xs font-mono tabular-nums text-[#475569] dark:text-slate-400">
             {summaryNote}
           </span>
         </div>
 
         {rows.length === 0 ? (
-          <div className="py-14 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+          <div className="py-14 text-center text-xs text-[#475569] dark:text-slate-400">
             No records fall within the selected date range for {reportType}.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356] text-xs text-[#5B6B84] dark:text-slate-400">
+                <tr className="bg-[#F8FAFC] dark:bg-[#07152B] border-b border-[#E2E8F0] dark:border-[#1E3A5F] text-xs text-[#475569] dark:text-slate-400">
                   {headers.map((h) => (
                     <th key={h} className="px-4 py-2.5 font-semibold whitespace-nowrap">
                       {h.replace(/_/g, ' ')}
@@ -576,7 +644,7 @@ export function ReportsView({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {rows.map((row, idx) => (
                   <tr key={idx} className="h-10">
                     {headers.map((h) => {
@@ -587,7 +655,7 @@ export function ReportsView({
                           key={h}
                           className={`px-4 py-2 whitespace-nowrap ${
                             isNum ? 'font-mono tabular-nums' : ''
-                          } text-[#0F2442] dark:text-slate-200`}
+                          } text-[#0F172A] dark:text-slate-200`}
                         >
                           {String(val ?? '—')}
                         </td>

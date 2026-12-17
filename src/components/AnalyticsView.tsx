@@ -38,29 +38,29 @@ export function AnalyticsView({
   return (
     <div className="space-y-6">
       {/* Dimension Filter Toolbar */}
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-[#5B6B84] dark:text-slate-400 font-medium">Window:</span>
+            <span className="text-[#475569] dark:text-slate-400 font-medium">Window:</span>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="px-2.5 py-1.5 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md font-mono"
+              className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md font-mono"
             />
-            <span className="text-[#5B6B84]">to</span>
+            <span className="text-[#475569]">to</span>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="px-2.5 py-1.5 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md font-mono"
+              className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md font-mono"
             />
           </div>
 
           <select
             value={itemTypeFilter}
             onChange={(e) => setItemTypeFilter(e.target.value as 'ALL' | ItemType)}
-            className="px-3 py-1.5 bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md"
+            className="px-3 py-1.5 bg-[#F8FAFC] dark:bg-[#07152B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md"
           >
             <option value="ALL">All Item Classifications</option>
             <option value="RAW">Raw Materials</option>
@@ -78,7 +78,7 @@ export function AnalyticsView({
               setDateTo('');
               setItemTypeFilter('ALL');
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#5B6B84] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md hover:bg-[#F6F8FC] dark:hover:bg-[#162947]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#475569] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md hover:bg-[#F8FAFC] dark:hover:bg-[#13294B]"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Filters
@@ -87,93 +87,93 @@ export function AnalyticsView({
       </div>
 
       {/* Top Analytical KPI Summary Strip */}
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl shadow-[0_1px_2px_rgba(15,45,92,0.03)] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#DCE5F2] dark:divide-[#1E3356]">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl shadow-[0_1px_2px_rgba(15,45,92,0.03)] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#E2E8F0] dark:divide-[#1E3A5F]">
         <div className="px-5 py-4 space-y-0.5">
-          <div className="text-xs font-medium text-[#5B6B84] dark:text-slate-400">
+          <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
             Plan Attainment
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#0F2442] dark:text-white">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-white">
             {analytics.planAttainmentPct}%
           </div>
-          <div className="text-[11px] text-[#5B6B84]">
+          <div className="text-[11px] text-[#475569]">
             {analytics.completedOrders} completed · {analytics.inProgressOrders} active
           </div>
         </div>
         <div className="px-5 py-4 space-y-0.5">
-          <div className="text-xs font-medium text-[#5B6B84] dark:text-slate-400">
+          <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
             First Pass Yield
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#1D4ED8] dark:text-[#60A5FA]">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#0A4DA2] dark:text-[#60A5FA]">
             {analytics.totalInspections > 0 ? `${analytics.fpyPct}%` : '—'}
           </div>
-          <div className="text-[11px] text-[#5B6B84]">
+          <div className="text-[11px] text-[#475569]">
             {analytics.defectRatePct}% unit defect rate
           </div>
         </div>
         <div className="px-5 py-4 space-y-0.5">
-          <div className="text-xs font-medium text-[#5B6B84] dark:text-slate-400">
+          <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
             Inventory Valuation
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#0F2442] dark:text-white">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#0F172A] dark:text-white">
             {formatCurrency(analytics.totalStockValuation, currency)}
           </div>
-          <div className="text-[11px] text-[#5B6B84]">
+          <div className="text-[11px] text-[#475569]">
             {analytics.criticalStockCount} stockout · {analytics.lowStockCount} low
           </div>
         </div>
         <div className="px-5 py-4 space-y-0.5">
-          <div className="text-xs font-medium text-[#5B6B84] dark:text-slate-400">
+          <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
             Price Variance Flags
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#B47B09] dark:text-[#F3C64F]">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#B8860B] dark:text-[#F9E2AF]">
             {analytics.priceVarianceAlerts.length}
           </div>
-          <div className="text-[11px] text-[#5B6B84]">
+          <div className="text-[11px] text-[#475569]">
             POs &ge;10% above rolling item mean
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+        <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Quality Control Defect Pareto (80/20)
               </h3>
-              <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Defective units ranked by root category with cumulative share
               </p>
             </div>
-            <span className="font-mono tabular-nums text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+            <span className="font-mono tabular-nums text-xs font-semibold text-[#0A4DA2] dark:text-[#60A5FA]">
               FPY {analytics.fpyPct}%
             </span>
           </div>
           <DefectParetoChart rows={analytics.defectPareto} />
         </section>
 
-        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
+        <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
                 Supplier Unit Price Variance Alerts
               </h3>
-              <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Purchases exceeding rolling item average unit price by 10% or more
               </p>
             </div>
-            <TrendingUp className="w-4 h-4 text-[#D49A1A] shrink-0" />
+            <TrendingUp className="w-4 h-4 text-[#D4AF37] shrink-0" />
           </div>
 
           {analytics.priceVarianceAlerts.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#5B6B84] dark:text-slate-400">
+            <div className="py-12 text-center text-xs text-[#475569] dark:text-slate-400">
               No significant supplier unit-price spikes detected.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#DCE5F2] dark:border-[#1E3356] text-[#5B6B84] dark:text-slate-400">
+                  <tr className="border-b border-[#E2E8F0] dark:border-[#1E3A5F] text-[#475569] dark:text-slate-400">
                     <th className="py-2 pr-3 font-semibold">PO #</th>
                     <th className="py-2 pr-3 font-semibold">Item / Supplier</th>
                     <th className="py-2 pr-3 font-semibold text-right">Avg Rate</th>
@@ -181,25 +181,25 @@ export function AnalyticsView({
                     <th className="py-2 font-semibold text-right">Variance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+                <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                   {analytics.priceVarianceAlerts.map((a) => (
                     <tr key={a.purchaseId} className="h-10">
-                      <td className="py-2 pr-3 font-mono text-[#0F2442] dark:text-slate-200">
+                      <td className="py-2 pr-3 font-mono text-[#0F172A] dark:text-slate-200">
                         {a.poNumber}
                       </td>
                       <td className="py-2 pr-3">
-                        <div className="font-medium text-[#0F2442] dark:text-slate-100">
+                        <div className="font-medium text-[#0F172A] dark:text-slate-100">
                           {a.itemName}
                         </div>
-                        <div className="text-[#5B6B84] dark:text-slate-400">{a.supplierName}</div>
+                        <div className="text-[#475569] dark:text-slate-400">{a.supplierName}</div>
                       </td>
-                      <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#5B6B84] dark:text-slate-400">
+                      <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#475569] dark:text-slate-400">
                         {formatCurrency(a.baselineAvgPrice, currency)}
                       </td>
-                      <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#0F2442] dark:text-slate-100">
+                      <td className="py-2 pr-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-100">
                         {formatCurrency(a.unitPrice, currency)}
                       </td>
-                      <td className="py-2 text-right font-mono tabular-nums font-semibold text-[#D94848] dark:text-[#FCA5A5]">
+                      <td className="py-2 text-right font-mono tabular-nums font-semibold text-[#DC2626] dark:text-[#FCA5A5]">
                         +{a.variancePct}%
                       </td>
                     </tr>
@@ -212,13 +212,13 @@ export function AnalyticsView({
       </div>
 
       {/* Inventory Demand & Days of Supply Forecast */}
-      <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
-        <div className="px-5 py-4 border-b border-[#DCE5F2] dark:border-[#1E3356] flex flex-wrap items-center justify-between gap-3">
+      <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E3A5F] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
               Perpetual Stock &amp; 30-Day Burn Forecast
             </h3>
-            <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Computed from atomic IN / OUT / ADJUST movements and 30-day consumption velocity
             </p>
           </div>
@@ -244,9 +244,9 @@ export function AnalyticsView({
                 }))
               )
             }
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2442] dark:text-slate-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#FEF9E7] dark:hover:bg-[#162947] rounded-md whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-slate-200 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#FFFDF5] dark:hover:bg-[#13294B] rounded-md whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#D49A1A]" />
+            <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
             Export Forecast
           </button>
         </div>
@@ -254,7 +254,7 @@ export function AnalyticsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356] text-[11px] text-[#5B6B84] dark:text-slate-400">
+              <tr className="bg-[#F8FAFC] dark:bg-[#07152B] border-b border-[#E2E8F0] dark:border-[#1E3A5F] text-[11px] text-[#475569] dark:text-slate-400">
                 <th className="px-4 py-2.5 font-semibold">SKU / Item</th>
                 <th className="px-4 py-2.5 font-semibold">Type</th>
                 <th className="px-4 py-2.5 font-semibold text-right">On Hand</th>
@@ -265,38 +265,38 @@ export function AnalyticsView({
                 <th className="px-4 py-2.5 font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+            <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
               {visibleStockSummaries.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-xs text-[#5B6B84]">
+                  <td colSpan={8} className="py-10 text-center text-xs text-[#475569]">
                     No catalog items match your filter.
                   </td>
                 </tr>
               ) : (
                 visibleStockSummaries.map((s) => (
-                  <tr key={s.item.id} className="h-11 hover:bg-[#F6F8FC]/60 dark:hover:bg-[#162947]/50">
+                  <tr key={s.item.id} className="h-11 hover:bg-[#F8FAFC]/60 dark:hover:bg-[#13294B]/50">
                     <td className="px-4 py-2">
-                      <div className="font-medium text-[#0F2442] dark:text-slate-100">
+                      <div className="font-medium text-[#0F172A] dark:text-slate-100">
                         {s.item.itemName}
                       </div>
-                      <div className="text-xs font-mono text-[#5B6B84]">{s.item.sku}</div>
+                      <div className="text-xs font-mono text-[#475569]">{s.item.sku}</div>
                     </td>
-                    <td className="px-4 py-2 text-xs text-[#5B6B84] dark:text-slate-400">
+                    <td className="px-4 py-2 text-xs text-[#475569] dark:text-slate-400">
                       {s.item.itemType}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums font-semibold text-[#0F2442] dark:text-slate-100">
+                    <td className="px-4 py-2 text-right font-mono tabular-nums font-semibold text-[#0F172A] dark:text-slate-100">
                       {s.onHand.toFixed(1)} {s.item.unit}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#5B6B84] dark:text-slate-400">
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#475569] dark:text-slate-400">
                       {s.item.reorderLevel} {s.item.unit}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#5B6B84] dark:text-slate-400">
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#475569] dark:text-slate-400">
                       {s.avgDailyUsage30d.toFixed(2)}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#0F2442] dark:text-slate-100">
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-100">
                       {s.daysOfSupply !== null ? `${s.daysOfSupply}d` : '—'}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#0F2442] dark:text-slate-100">
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-100">
                       {formatCurrency(s.stockValue, currency)}
                     </td>
                     <td className="px-4 py-2">
@@ -312,26 +312,26 @@ export function AnalyticsView({
 
       {/* Machine Utilization & Supplier Performance */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
-          <div className="px-5 py-4 border-b border-[#DCE5F2] dark:border-[#1E3356]">
-            <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+        <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
               Machine Capacity &amp; Service Schedule
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356] text-[#5B6B84]">
+                <tr className="bg-[#F8FAFC] dark:bg-[#07152B] border-b border-[#E2E8F0] dark:border-[#1E3A5F] text-[#475569]">
                   <th className="px-4 py-2.5 font-semibold">Machine</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Produced</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Utilization</th>
                   <th className="px-4 py-2.5 font-semibold">Service Alert</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {analytics.machineUtilization.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-10 text-center text-xs text-[#5B6B84]">
+                    <td colSpan={4} className="py-10 text-center text-xs text-[#475569]">
                       No machines registered yet.
                     </td>
                   </tr>
@@ -339,10 +339,10 @@ export function AnalyticsView({
                   analytics.machineUtilization.map((m) => (
                     <tr key={m.machine.id} className="h-10">
                       <td className="px-4 py-2">
-                        <div className="font-medium text-[#0F2442] dark:text-slate-100">
+                        <div className="font-medium text-[#0F172A] dark:text-slate-100">
                           {m.machine.machineName}
                         </div>
-                        <div className="font-mono text-[#5B6B84]">{m.machine.location}</div>
+                        <div className="font-mono text-[#475569]">{m.machine.location}</div>
                       </td>
                       <td className="px-4 py-2 text-right font-mono tabular-nums">
                         {m.totalProduced.toLocaleString()}
@@ -361,26 +361,26 @@ export function AnalyticsView({
           </div>
         </section>
 
-        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
-          <div className="px-5 py-4 border-b border-[#DCE5F2] dark:border-[#1E3356]">
-            <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+        <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,45,92,0.03)]">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
               Supplier Spend &amp; Receipt Fulfillment
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356] text-[#5B6B84]">
+                <tr className="bg-[#F8FAFC] dark:bg-[#07152B] border-b border-[#E2E8F0] dark:border-[#1E3A5F] text-[#475569]">
                   <th className="px-4 py-2.5 font-semibold">Supplier</th>
                   <th className="px-4 py-2.5 font-semibold text-right">POs</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Received</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Total Spend</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {analytics.supplierPerformance.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-10 text-center text-xs text-[#5B6B84]">
+                    <td colSpan={4} className="py-10 text-center text-xs text-[#475569]">
                       No purchase orders recorded in selected period.
                     </td>
                   </tr>
@@ -388,15 +388,15 @@ export function AnalyticsView({
                   analytics.supplierPerformance.map((sup) => (
                     <tr key={sup.supplierName} className="h-10">
                       <td className="px-4 py-2">
-                        <div className="font-medium text-[#0F2442] dark:text-slate-100">
+                        <div className="font-medium text-[#0F172A] dark:text-slate-100">
                           {sup.supplierName}
                         </div>
-                        <div className="text-[#5B6B84]">{sup.company}</div>
+                        <div className="text-[#475569]">{sup.company}</div>
                       </td>
                       <td className="px-4 py-2 text-right font-mono tabular-nums">
                         {sup.ordersCount}
                       </td>
-                      <td className="px-4 py-2 text-right font-mono tabular-nums text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">
+                      <td className="px-4 py-2 text-right font-mono tabular-nums text-[#0A4DA2] dark:text-[#60A5FA] font-semibold">
                         {sup.receivedCount}/{sup.ordersCount}
                       </td>
                       <td className="px-4 py-2 text-right font-mono tabular-nums font-semibold">
@@ -413,23 +413,23 @@ export function AnalyticsView({
 
       {/* Statistical Anomalies */}
       {analytics.anomalies.length > 0 && (
-        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
+        <section className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,45,92,0.03)] space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-[#D49A1A]" />
-            <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+            <AlertTriangle className="w-4 h-4 text-[#D4AF37]" />
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
               All Detected Statistical &amp; Threshold Anomalies
             </h3>
           </div>
-          <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
             {analytics.anomalies.map((a) => (
               <div key={a.id} className="py-2.5 flex items-center justify-between gap-4 text-xs">
                 <div>
-                  <span className="font-semibold text-[#0F2442] dark:text-slate-100">
+                  <span className="font-semibold text-[#0F172A] dark:text-slate-100">
                     {a.domain}: {a.title}
                   </span>
-                  <span className="text-[#5B6B84] dark:text-slate-400"> — {a.detail}</span>
+                  <span className="text-[#475569] dark:text-slate-400"> — {a.detail}</span>
                 </div>
-                <span className="font-mono tabular-nums font-semibold text-[#0F2442] dark:text-slate-100 shrink-0">
+                <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-slate-100 shrink-0">
                   {a.metric}
                 </span>
               </div>

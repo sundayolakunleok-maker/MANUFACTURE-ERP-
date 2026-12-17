@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -33,6 +32,7 @@ import {
   OperationType,
 } from '../lib/firebase';
 import { clampStr, FIELD_LIMITS, todayIso } from '../lib/constraints';
+import { NIGER_SANITARY_DEFAULT_PROFILE } from '../lib/companyDefaults';
 import {
   DEFAULT_DEPARTMENT_BY_ROLE,
   isInternalPlantEmail,
@@ -41,20 +41,32 @@ import {
 } from '../lib/permissions';
 import type {
   AccessRequest,
+  ApprovalAuditLog,
   AuditLog,
   BomRecipe,
   CompanyProfile,
+  Customer,
+  CustomerLedgerEntry,
+  CustomerPayment,
   Employee,
   ErpDataset,
   Expense,
+  GoodsReleaseRequest,
   InventoryTransaction,
+  InvoiceRecord,
   ItemMaster,
   Machine,
   MaintenanceLog,
   ManageListItem,
+  OutgoingPaymentRequest,
   ProductionOrder,
   Purchase,
+  PurchaseRequestRecord,
   QualityControlRecord,
+  ReceiptRecord,
+  RefundRequest,
+  SaleItemRecord,
+  SalesOrder,
   Supplier,
   UserDirectoryEntry,
   UserRole,
@@ -340,7 +352,7 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
 
 export async function submitAccessRequest(
   user: User,
-  requestedRole: 'Admin' | 'Manager' | 'Operator' | 'QC' | 'User',
+  requestedRole: AccessRequest['requestedRole'],
   note: string,
   department?: string
 ): Promise<AccessRequest> {
@@ -414,6 +426,20 @@ async function fetchWorkspaceCollection<T>(colName: string): Promise<T[]> {
   }
 }
 
+async function fetchOptionalWorkspaceCollection<T>(colName: string): Promise<T[]> {
+  try {
+    const q = query(
+      collection(db, colName),
+      where('workspaceId', '==', WORKSPACE_ID),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) })) as T[];
+  } catch {
+    return [];
+  }
+}
+
 export async function loadErpDataset(): Promise<ErpDataset> {
   let company: CompanyProfile | null = null;
   try {
@@ -438,6 +464,18 @@ export async function loadErpDataset(): Promise<ErpDataset> {
     qualityControl,
     bomRecipes,
     maintenanceLogs,
+    rawCustomers,
+    salesOrders,
+    saleItems,
+    invoices,
+    customerPayments,
+    receipts,
+    customerLedger,
+    goodsReleases,
+    outgoingPayments,
+    purchaseRequests,
+    refundRequests,
+    approvalAuditLogs,
   ] = await Promise.all([
     fetchWorkspaceCollection<ManageListItem>('manage_lists'),
     fetchWorkspaceCollection<Machine>('machines'),
@@ -451,7 +489,39 @@ export async function loadErpDataset(): Promise<ErpDataset> {
     fetchWorkspaceCollection<QualityControlRecord>('quality_control'),
     fetchWorkspaceCollection<BomRecipe>('bom_recipes'),
     fetchWorkspaceCollection<MaintenanceLog>('maintenance_logs'),
+    fetchOptionalWorkspaceCollection<Customer>('customers'),
+    fetchOptionalWorkspaceCollection<SalesOrder>('sales_orders'),
+    fetchOptionalWorkspaceCollection<SaleItemRecord>('sale_items'),
+    fetchOptionalWorkspaceCollection<InvoiceRecord>('invoices'),
+    fetchOptionalWorkspaceCollection<CustomerPayment>('customer_payments'),
+    fetchOptionalWorkspaceCollection<ReceiptRecord>('receipts'),
+    fetchOptionalWorkspaceCollection<CustomerLedgerEntry>('customer_ledger'),
+    fetchOptionalWorkspaceCollection<GoodsReleaseRequest>('goods_releases'),
+    fetchOptionalWorkspaceCollection<OutgoingPaymentRequest>('outgoing_payments'),
+    fetchOptionalWorkspaceCollection<PurchaseRequestRecord>('purchase_requests'),
+    fetchOptionalWorkspaceCollection<RefundRequest>('refund_requests'),
+    fetchOptionalWorkspaceCollection<ApprovalAuditLog>('approval_audit_logs'),
   ]);
+
+  let customers = rawCustomers;
+  if (rawCustomers.length > 0) {
+    const contactResults = await Promise.allSettled(
+      rawCustomers.map((c) => getDoc(doc(db, 'customers', c.id, 'private', 'contact')))
+    );
+    customers = rawCustomers.map((c, idx) => {
+      const res = contactResults[idx];
+      if (res && res.status === 'fulfilled' && res.value.exists()) {
+        const priv = res.value.data() as { email?: string; phone?: string; address?: string };
+        return {
+          ...c,
+          email: priv.email || '',
+          phone: priv.phone || '',
+          address: priv.address || '',
+        };
+      }
+      return c;
+    });
+  }
 
   return {
     company,
@@ -467,6 +537,18 @@ export async function loadErpDataset(): Promise<ErpDataset> {
     qualityControl,
     bomRecipes,
     maintenanceLogs,
+    customers,
+    salesOrders,
+    saleItems,
+    invoices,
+    customerPayments,
+    receipts,
+    customerLedger,
+    goodsReleases,
+    outgoingPayments,
+    purchaseRequests,
+    refundRequests,
+    approvalAuditLogs,
   };
 }
 
@@ -541,15 +623,18 @@ export async function removeManageListItem(id: string): Promise<void> {
 export async function saveCompanyProfile(uid: string, profile: CompanyProfile): Promise<void> {
   const path = 'company/profile';
   const payload = {
-    name: clampStr(profile.name || 'Manufacturing Operations', FIELD_LIMITS.companyName),
+    name: clampStr(profile.name || NIGER_SANITARY_DEFAULT_PROFILE.name, FIELD_LIMITS.companyName),
     address: clampStr(profile.address, FIELD_LIMITS.address),
     city: clampStr(profile.city, FIELD_LIMITS.cityStateCountry),
     state: clampStr(profile.state, FIELD_LIMITS.cityStateCountry),
     country: clampStr(profile.country, FIELD_LIMITS.cityStateCountry),
     postalCode: clampStr(profile.postalCode, FIELD_LIMITS.postalCode),
     phone: clampStr(profile.phone, FIELD_LIMITS.phone),
+    email: clampStr(profile.email || '', FIELD_LIMITS.email),
+    website: clampStr(profile.website || '', FIELD_LIMITS.email),
     currency: clampStr(profile.currency || '₦', FIELD_LIMITS.currency),
     logoDataUrl: profile.logoDataUrl || '',
+    allowBackorders: Boolean(profile.allowBackorders),
     updatedBy: uid,
     updatedAt: serverTimestamp(),
   };
@@ -1237,52 +1322,63 @@ export async function loadAdminDirectory(): Promise<{
   accessRequests: AccessRequest[];
   auditLogs: AuditLog[];
 }> {
-  try {
-    const [usersSnap, reqSnap, auditSnap] = await Promise.all([
-      getDocs(query(collection(db, 'users'), limit(100))),
-      getDocs(query(collection(db, 'access_requests'), limit(50))),
-      getDocs(query(collection(db, 'audit_logs'), orderBy('createdAt', 'desc'), limit(100))),
-    ]);
+  const fetchCollection = async <T,>(
+    path: string,
+    q: ReturnType<typeof query>
+  ): Promise<T[]> => {
+    try {
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Record<string, unknown>),
+      })) as T[];
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, path);
+    }
+  };
 
-    const rawUsers = usersSnap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as Omit<UserDirectoryEntry, 'id'>),
-    }));
+  const [rawUsers, accessRequests, rawAuditLogs] = await Promise.all([
+    fetchCollection<UserDirectoryEntry>('users', query(collection(db, 'users'), limit(100))),
+    fetchCollection<AccessRequest>(
+      'access_requests',
+      query(collection(db, 'access_requests'), limit(50))
+    ),
+    fetchCollection<AuditLog>(
+      'audit_logs',
+      query(collection(db, 'audit_logs'), where('workspaceId', '==', WORKSPACE_ID), limit(150))
+    ),
+  ]);
 
-    const privateInfos = await Promise.allSettled(
-      rawUsers.map((u) => getDoc(doc(db, 'users', u.uid, 'private', 'info')))
-    );
+  const privateInfos = await Promise.allSettled(
+    rawUsers.map((u) => getDoc(doc(db, 'users', u.uid, 'private', 'info')))
+  );
 
-    const users = rawUsers.map((u, idx) => {
-      const res = privateInfos[idx];
-      if (res && res.status === 'fulfilled' && res.value.exists()) {
-        const priv = res.value.data() as { email?: string; phone?: string; department?: string };
-        return {
-          ...u,
-          email: u.email || priv.email || '',
-          phone: u.phone || priv.phone || '',
-          department: u.department || priv.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role],
-        };
-      }
+  const users = rawUsers.map((u, idx) => {
+    const res = privateInfos[idx];
+    if (res && res.status === 'fulfilled' && res.value.exists()) {
+      const priv = res.value.data() as { email?: string; phone?: string; department?: string };
       return {
         ...u,
-        department: u.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role],
+        email: u.email || priv.email || '',
+        phone: u.phone || priv.phone || '',
+        department: u.department || priv.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role],
       };
-    });
+    }
+    return {
+      ...u,
+      department: u.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role],
+    };
+  });
 
-    const accessRequests = reqSnap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as Omit<AccessRequest, 'id'>),
-    }));
-    const auditLogs = auditSnap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as Omit<AuditLog, 'id'>),
-    }));
+  const auditLogs = [...rawAuditLogs]
+    .sort((a, b) => {
+      const ta = a.createdAt?.toMillis?.() ?? 0;
+      const tb = b.createdAt?.toMillis?.() ?? 0;
+      return tb - ta;
+    })
+    .slice(0, 100);
 
-    return { users, accessRequests, auditLogs };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, 'admin_directory');
-  }
+  return { users, accessRequests, auditLogs };
 }
 
 export interface ProvisionWorkerInput {
@@ -1637,15 +1733,18 @@ export async function seedSampleManufacturingData(
 
   // Company Profile
   batch.set(doc(db, 'company', 'profile'), {
-    name: 'Precision Industrial Works Ltd.',
-    address: 'Plot 14, Industrial Estate Phase II',
-    city: 'Lagos',
-    state: 'Lagos',
-    country: 'Nigeria',
-    postalCode: '100211',
-    phone: '+234 800 555 0192',
-    currency: '₦',
-    logoDataUrl: '',
+    name: NIGER_SANITARY_DEFAULT_PROFILE.name,
+    address: NIGER_SANITARY_DEFAULT_PROFILE.address,
+    city: NIGER_SANITARY_DEFAULT_PROFILE.city,
+    state: NIGER_SANITARY_DEFAULT_PROFILE.state,
+    country: NIGER_SANITARY_DEFAULT_PROFILE.country,
+    postalCode: NIGER_SANITARY_DEFAULT_PROFILE.postalCode,
+    phone: NIGER_SANITARY_DEFAULT_PROFILE.phone,
+    email: NIGER_SANITARY_DEFAULT_PROFILE.email || '',
+    website: NIGER_SANITARY_DEFAULT_PROFILE.website || '',
+    currency: NIGER_SANITARY_DEFAULT_PROFILE.currency,
+    logoDataUrl: NIGER_SANITARY_DEFAULT_PROFILE.logoDataUrl,
+    allowBackorders: false,
     updatedBy: uid,
     updatedAt: serverTimestamp(),
   });

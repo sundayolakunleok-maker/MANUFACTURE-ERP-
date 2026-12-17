@@ -16,25 +16,41 @@ import {
   ManageListsView,
   UserManagementView,
 } from './components/AdminViews';
+import {
+  ApprovalLogsView,
+  CustomerPaymentsView,
+  ExecutiveApprovalsDashboardView,
+  ExpenseApprovalsView,
+  GoodsReleaseView,
+  OutgoingPaymentsView,
+  PurchaseApprovalsView,
+} from './components/ApprovalWorkflowViews';
 import { BomView } from './components/BomView';
 import { CommandPalette } from './components/CommandPalette';
+import { CustomerManagementView } from './components/CustomerManagementView';
+import { CustomerStatementView } from './components/CustomerStatementView';
 import { DashboardHome } from './components/DashboardHome';
 import { DataTable, type ColumnDef } from './components/DataTable';
 import { FinancialReportsView } from './components/FinancialReportsView';
 import { InventoryOverview } from './components/InventoryOverview';
 import { ProductionOverview } from './components/ProductionOverview';
+import { ReceiptViewModal } from './components/ReceiptViewModal';
 import { RecordDrawer, type DrawerField } from './components/RecordDrawer';
 import { MaintenanceModal, RecordModal, type CrudModuleKey } from './components/RecordModal';
 import { ReportsView } from './components/ReportsView';
+import { SalesOrdersView } from './components/SalesOrdersView';
+import { SalesReceiptsView } from './components/SalesReceiptsView';
 import { Sidebar } from './components/Sidebar';
 import { StatusText } from './components/StatusText';
 import { TopBar, type NotificationItem } from './components/TopBar';
+import { NIGER_SANITARY_DEFAULT_PROFILE } from './lib/companyDefaults';
 import { formatCurrency } from './lib/constraints';
 import { auth, googleProvider, testConnection } from './lib/firebase';
 import { ALL_MODULES_FLAT, MODULE_META } from './lib/navigation';
 import {
   canAccessModule,
   canDeleteRecords,
+  canManageCustomersAndSales,
   canMutateModule,
   resolveLoginEmail,
   ROLE_LABELS,
@@ -72,6 +88,29 @@ import {
   sendWorkerPasswordReset,
   submitAccessRequest,
 } from './services/erpService';
+import {
+  convertApprovedPurchaseRequestToPo,
+  createSaleOrder,
+  dispatchApprovedGoodsRelease,
+  executeApprovedOutgoingPayment,
+  incrementReceiptReprint,
+  payApprovedExpense,
+  resubmitReturnedCustomerPayment,
+  reviewCustomerPayment,
+  reviewExpenseWorkflowRequest,
+  reviewGoodsReleaseRequest,
+  reviewOutgoingPaymentRequest,
+  reviewPurchaseRequest,
+  reviewRefundRequest,
+  saveCustomer,
+  submitCustomerPaymentRequest,
+  submitExpenseWorkflowRequest,
+  submitGoodsReleaseRequest,
+  submitOutgoingPaymentRequest,
+  submitPurchaseRequest,
+  submitRefundRequest,
+  type CustomerFormInput,
+} from './services/salesFinanceService';
 import { downloadPlantBackupJson, exportRowsToExcel } from './services/excelService';
 import type {
   AccessRequest,
@@ -89,6 +128,7 @@ import type {
   ProductionOrder,
   Purchase,
   QualityControlRecord,
+  ReceiptRecord,
   Supplier,
   UserDirectoryEntry,
   UserRole,
@@ -109,6 +149,18 @@ const EMPTY_DATASET: ErpDataset = {
   qualityControl: [],
   bomRecipes: [],
   maintenanceLogs: [],
+  customers: [],
+  salesOrders: [],
+  saleItems: [],
+  invoices: [],
+  customerPayments: [],
+  receipts: [],
+  customerLedger: [],
+  goodsReleases: [],
+  outgoingPayments: [],
+  purchaseRequests: [],
+  refundRequests: [],
+  approvalAuditLogs: [],
 };
 
 interface ToastItem {
@@ -171,6 +223,15 @@ export default function App() {
     rawRow?: Record<string, unknown>;
     lockEdit?: boolean;
   } | null>(null);
+  const [activeReceiptModal, setActiveReceiptModal] = useState<ReceiptRecord | null>(null);
+  const [preselectedSaleCustomerId, setPreselectedSaleCustomerId] = useState<string | null>(null);
+  const [preselectedPaymentTarget, setPreselectedPaymentTarget] = useState<{
+    customerId: string;
+    saleId?: string;
+  } | null>(null);
+  const [preselectedStatementCustomerId, setPreselectedStatementCustomerId] = useState<string | null>(
+    null
+  );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
@@ -212,14 +273,25 @@ export default function App() {
   const refreshData = useCallback(async (uid: string, adminFlag: boolean) => {
     setDataLoading(true);
     try {
-      const ds = await loadErpDataset();
-      if (adminFlag && ds.manageLists.length === 0) {
+      let ds = await loadErpDataset();
+      const needsListSeed = adminFlag && ds.manageLists.length === 0;
+      const needsCompanySeed =
+        adminFlag &&
+        (!ds.company ||
+          ((ds.company.name === 'Precision Industrial Works Ltd.' ||
+            ds.company.name === 'Manufacturing Operations') &&
+            !ds.company.logoDataUrl));
+
+      if (needsListSeed) {
         await ensureDefaultListsForAdmin(uid, ds.manageLists);
-        const reloaded = await loadErpDataset();
-        setDataset(reloaded);
-      } else {
-        setDataset(ds);
       }
+      if (needsCompanySeed) {
+        await saveCompanyProfile(uid, NIGER_SANITARY_DEFAULT_PROFILE);
+      }
+      if (needsListSeed || needsCompanySeed) {
+        ds = await loadErpDataset();
+      }
+      setDataset(ds);
       if (adminFlag) {
         const dir = await loadAdminDirectory();
         setAdminUsers(dir.users);
@@ -257,12 +329,20 @@ export default function App() {
         if (res.authorized) {
           await refreshData(firebaseUser.uid, res.isAdmin);
         }
+      } catch (err) {
+        console.error('Session initialization failed:', err);
+        notify(
+          err instanceof Error && !err.message.startsWith('{')
+            ? err.message
+            : 'Unable to load workspace data. Please check permissions or refresh.',
+          'error'
+        );
       } finally {
         setAuthLoading(false);
       }
     });
     return unsub;
-  }, [refreshData]);
+  }, [refreshData, notify]);
 
   const userRole: UserRole = isSuperadmin
     ? 'Superadmin'
@@ -287,6 +367,12 @@ export default function App() {
   const stockByItemId = useMemo(() => {
     const m = new Map<string, (typeof analytics.stockSummaries)[number]>();
     for (const s of analytics.stockSummaries) m.set(s.item.id, s);
+    return m;
+  }, [analytics.stockSummaries]);
+
+  const currentStockMap = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of analytics.stockSummaries) m.set(s.item.id, s.onHand);
     return m;
   }, [analytics.stockSummaries]);
 
@@ -670,11 +756,40 @@ export default function App() {
 
   const pendingReqCount = pendingRequests.filter((r) => r.status === 'Pending').length;
   const stockAlertCount = analytics.lowStockCount + analytics.criticalStockCount;
+  const pendingReleasesCount = dataset.goodsReleases.filter(
+    (r) => r.status === 'Pending Approval' || r.status === 'Approved'
+  ).length;
+  const pendingCustPaymentsCount = dataset.customerPayments.filter(
+    (p) => p.status === 'Pending Approval' || p.status === 'Returned for Correction'
+  ).length;
+  const pendingOutgoingCount = dataset.outgoingPayments.filter(
+    (o) => o.status === 'Pending Approval' || o.status === 'Approved'
+  ).length;
+  const pendingExpenseReqCount = dataset.expenses.filter(
+    (e) => e.status === 'Pending' || e.status === 'Approved'
+  ).length;
+  const pendingPurchaseReqCount = dataset.purchaseRequests.filter(
+    (pr) => pr.status === 'Pending Approval' || pr.status === 'Approved'
+  ).length;
+  const totalEdPendingCount =
+    dataset.goodsReleases.filter((r) => r.status === 'Pending Approval').length +
+    dataset.customerPayments.filter((p) => p.status === 'Pending Approval').length +
+    dataset.outgoingPayments.filter((o) => o.status === 'Pending Approval').length +
+    dataset.expenses.filter((e) => e.status === 'Pending').length +
+    dataset.purchaseRequests.filter((pr) => pr.status === 'Pending Approval').length +
+    dataset.refundRequests.filter((rf) => rf.status === 'Pending Approval').length;
+
   const sidebarBadges: Partial<Record<ModuleKey, { count: number; alert?: boolean }>> = {
     'production-orders': { count: analytics.inProgressOrders },
     'inventory-management': { count: stockAlertCount, alert: stockAlertCount > 0 },
     machines: { count: analytics.maintenanceAlertCount, alert: analytics.maintenanceAlertCount > 0 },
     items: { count: stockAlertCount, alert: stockAlertCount > 0 },
+    'goods-release': { count: pendingReleasesCount, alert: pendingReleasesCount > 0 },
+    'customer-payments': { count: pendingCustPaymentsCount, alert: pendingCustPaymentsCount > 0 },
+    'payment-approvals': { count: pendingOutgoingCount, alert: pendingOutgoingCount > 0 },
+    'expense-approvals': { count: pendingExpenseReqCount, alert: pendingExpenseReqCount > 0 },
+    'purchase-approvals': { count: pendingPurchaseReqCount, alert: pendingPurchaseReqCount > 0 },
+    'executive-approvals': { count: totalEdPendingCount, alert: totalEdPendingCount > 0 },
     users: { count: pendingReqCount, alert: pendingReqCount > 0 },
   };
 
@@ -696,7 +811,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.productName}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#94A3B8]">{r.batchNo || 'No batch'}</div>
+          <div className="text-xs text-[#475569] dark:text-[#94A3B8]">{r.batchNo || 'No batch'}</div>
         </div>
       ),
     },
@@ -706,7 +821,7 @@ export default function App() {
       render: (r) => (
         <div className="text-xs">
           <div>{r.machineName || 'Unassigned'}</div>
-          <div className="text-[#5B6B84] dark:text-[#9DB0CE]">{r.operatorName || '—'}</div>
+          <div className="text-[#475569] dark:text-[#9DB4D4]">{r.operatorName || '—'}</div>
         </div>
       ),
     },
@@ -749,7 +864,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.machineName}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">
+          <div className="text-xs text-[#475569] dark:text-[#9DB4D4]">
             {r.type} · {r.location}
           </div>
         </div>
@@ -830,7 +945,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.itemName}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.itemType}</div>
+          <div className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.itemType}</div>
         </div>
       ),
     },
@@ -899,7 +1014,7 @@ export default function App() {
       key: 'referenceType',
       label: 'Source',
       render: (r) => (
-        <span className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">
+        <span className="text-xs text-[#475569] dark:text-[#9DB4D4]">
           {r.referenceType} {r.referenceId ? `· ${r.referenceId}` : ''}
         </span>
       ),
@@ -907,7 +1022,7 @@ export default function App() {
     {
       key: 'remark',
       label: 'Remark',
-      render: (r) => <span className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.remark || '—'}</span>,
+      render: (r) => <span className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.remark || '—'}</span>,
     },
   ];
 
@@ -927,7 +1042,7 @@ export default function App() {
     {
       key: 'shiftTime',
       label: 'Shift',
-      render: (r) => <span className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.shiftTime || '—'}</span>,
+      render: (r) => <span className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.shiftTime || '—'}</span>,
     },
     {
       key: 'department',
@@ -937,7 +1052,7 @@ export default function App() {
     {
       key: 'remark',
       label: 'Notes',
-      render: (r) => <span className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.remark || '—'}</span>,
+      render: (r) => <span className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.remark || '—'}</span>,
     },
   ];
 
@@ -949,7 +1064,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.supplierName}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.company || '—'}</div>
+          <div className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.company || '—'}</div>
         </div>
       ),
     },
@@ -980,7 +1095,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.itemName}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.supplierName}</div>
+          <div className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.supplierName}</div>
         </div>
       ),
     },
@@ -1025,7 +1140,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-medium">{r.category}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">
+          <div className="text-xs text-[#475569] dark:text-[#9DB4D4]">
             {r.department || 'General'} · {r.vendor || 'No vendor'}
           </div>
         </div>
@@ -1034,7 +1149,7 @@ export default function App() {
     {
       key: 'description',
       label: 'Description',
-      render: (r) => <span className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.description || '—'}</span>,
+      render: (r) => <span className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.description || '—'}</span>,
     },
     {
       key: 'amount',
@@ -1065,7 +1180,7 @@ export default function App() {
       render: (r) => (
         <div>
           <div className="font-mono font-medium">{r.orderId}</div>
-          <div className="text-xs text-[#5B6B84] dark:text-[#9DB0CE]">{r.batchNo || '—'}</div>
+          <div className="text-xs text-[#475569] dark:text-[#9DB4D4]">{r.batchNo || '—'}</div>
         </div>
       ),
     },
@@ -1075,7 +1190,7 @@ export default function App() {
       render: (r) => (
         <div className="text-xs">
           <div>{r.defectType || 'None'}</div>
-          <div className="text-[#5B6B84] dark:text-[#9DB0CE]">{r.inspectorName || '—'}</div>
+          <div className="text-[#475569] dark:text-[#9DB4D4]">{r.inspectorName || '—'}</div>
         </div>
       ),
     },
@@ -1107,7 +1222,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => openEditModal(mod, row)}
-          className="p-1.5 text-[#5B6B84] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-md hover:bg-[#EFF6FF] dark:hover:bg-[#162947]"
+          className="p-1.5 text-[#475569] hover:text-[#0A4DA2] dark:hover:text-[#60A5FA] rounded-md hover:bg-[#F0F7FF] dark:hover:bg-[#13294B]"
           title="Edit record"
         >
           <Pencil className="w-3.5 h-3.5" />
@@ -1117,7 +1232,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setConfirmDelete({ col, id, label })}
-          className="p-1.5 text-[#5B6B84] hover:text-[#D94848] dark:hover:text-[#FCA5A5] rounded-md hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/20"
+          className="p-1.5 text-[#475569] hover:text-[#DC2626] dark:hover:text-[#FCA5A5] rounded-md hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/20"
           title="Delete record"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -1137,15 +1252,15 @@ export default function App() {
   const unreceivedPoCount = dataset.purchases.filter((p) => !p.receivedToInventory).length;
 
   return (
-    <div className="min-h-screen bg-[#F6F8FC] dark:bg-[#0A1526] text-[#0F2442] dark:text-white flex">
+    <div className="min-h-screen bg-[#F0F7FF] dark:bg-[#07152B] text-[#0F172A] dark:text-white flex">
       {/* Desktop Collapsible Sidebar */}
       <aside className="hidden lg:block shrink-0 h-screen sticky top-0">
         <Sidebar
           activeModule={activeModule}
           collapsed={sidebarCollapsed}
           userRole={userRole}
-          companyName={dataset.company?.name}
-          companyLogoDataUrl={dataset.company?.logoDataUrl}
+          companyName={dataset.company?.name || NIGER_SANITARY_DEFAULT_PROFILE.name}
+          companyLogoDataUrl={dataset.company?.logoDataUrl || NIGER_SANITARY_DEFAULT_PROFILE.logoDataUrl}
           actorName={actorName}
           roleLabel={roleLabel}
           badges={sidebarBadges}
@@ -1163,8 +1278,8 @@ export default function App() {
               activeModule={activeModule}
               collapsed={false}
               userRole={userRole}
-              companyName={dataset.company?.name}
-              companyLogoDataUrl={dataset.company?.logoDataUrl}
+              companyName={dataset.company?.name || NIGER_SANITARY_DEFAULT_PROFILE.name}
+              companyLogoDataUrl={dataset.company?.logoDataUrl || NIGER_SANITARY_DEFAULT_PROFILE.logoDataUrl}
               actorName={actorName}
               roleLabel={roleLabel}
               badges={sidebarBadges}
@@ -1175,7 +1290,7 @@ export default function App() {
             />
           </div>
           <div
-            className="flex-1 bg-[#0F2D5C]/60"
+            className="flex-1 bg-[#063A7A]/60"
             onClick={() => setMobileNavOpen(false)}
           />
         </div>
@@ -1208,7 +1323,7 @@ export default function App() {
               dataset={dataset}
               auditLogs={auditLogs}
               currency={currency}
-              companyName={dataset.company?.name}
+              companyName={dataset.company?.name || NIGER_SANITARY_DEFAULT_PROFILE.name}
               isEmptyPlant={dataset.machines.length === 0 && dataset.items.length === 0}
               seeding={seeding}
               refreshing={dataLoading}
@@ -1330,10 +1445,10 @@ export default function App() {
                         await refreshData(user.uid, isAdmin);
                         notify(`Completed ${r.poId} and posted inventory ledger entries`);
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#DBEAFE] dark:hover:bg-[#193F7A] rounded whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#0A4DA2] dark:text-[#60A5FA] bg-[#F0F7FF] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#E3F2FD] dark:hover:bg-[#0A4DA2] rounded whitespace-nowrap"
                       title="Mark completed and issue BOM materials"
                     >
-                      <CheckCircle2 className="w-3 h-3 text-[#D49A1A] dark:text-[#F3C64F]" />
+                      <CheckCircle2 className="w-3 h-3 text-[#D4AF37] dark:text-[#F9E2AF]" />
                       Complete
                     </button>
                   )}
@@ -1428,7 +1543,7 @@ export default function App() {
                         label: `${r.transactionType} ${r.quantity} ${r.itemName}`,
                       })
                     }
-                    className="p-1.5 text-[#5B6B84] hover:text-[#D94848] dark:hover:text-[#FCA5A5] rounded-md hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/20"
+                    className="p-1.5 text-[#475569] hover:text-[#DC2626] dark:hover:text-[#FCA5A5] rounded-md hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/20"
                     title="Delete ledger movement"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -1632,7 +1747,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setMaintTarget({ id: r.id, machineName: r.machineName })}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#B47B09] dark:text-[#F3C64F] bg-[#FEF9E7] dark:bg-[#422006]/40 border border-[#F3C64F]/60 dark:border-[#D49A1A]/40 hover:bg-[#FEF3C7] dark:hover:bg-[#422006]/70 rounded whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#B8860B] dark:text-[#F9E2AF] bg-[#FFFDF5] dark:bg-[#422006]/40 border border-[#F9E2AF]/60 dark:border-[#D4AF37]/40 hover:bg-[#FEF3C7] dark:hover:bg-[#422006]/70 rounded whitespace-nowrap"
                       title="Log maintenance service"
                     >
                       <Wrench className="w-3 h-3" />
@@ -1654,14 +1769,14 @@ export default function App() {
           {activeModule === 'maintenance-history' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-[#5B6B84] dark:text-[#94A3B8]">
+                <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
                   Complete immutable equipment service, calibration, and preventive maintenance log.
                 </p>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveModule('machines')}
-                    className="px-3 py-1.5 text-xs font-medium text-[#0F2442] dark:text-white bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#EFF6FF] dark:hover:bg-[#162947] rounded-md"
+                    className="px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-white bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F0F7FF] dark:hover:bg-[#13294B] rounded-md"
                   >
                     Log Service via Machine Master
                   </button>
@@ -1684,9 +1799,9 @@ export default function App() {
                         );
                         notify('Maintenance history workbook exported');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] rounded-md"
                     >
-                      <Download className="w-3.5 h-3.5 text-[#F3C64F]" />
+                      <Download className="w-3.5 h-3.5 text-[#F9E2AF]" />
                       Export Excel
                     </button>
                   )}
@@ -1896,9 +2011,9 @@ export default function App() {
                         await refreshData(user.uid, isAdmin);
                         notify(`Received ${r.poNumber} into stock ledger`);
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#EFF6FF] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#DBEAFE] dark:hover:bg-[#193F7A] rounded whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#0A4DA2] dark:text-[#60A5FA] bg-[#F0F7FF] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#E3F2FD] dark:hover:bg-[#0A4DA2] rounded whitespace-nowrap"
                     >
-                      <CheckCircle2 className="w-3 h-3 text-[#D49A1A] dark:text-[#F3C64F]" />
+                      <CheckCircle2 className="w-3 h-3 text-[#D4AF37] dark:text-[#F9E2AF]" />
                       Receive
                     </button>
                   )}
@@ -1996,6 +2111,404 @@ export default function App() {
               mode={activeModule}
               onBackupJson={handleBackupJson}
             />
+          )}
+
+          {/* ADMINISTRATION: COMMERCIAL, SALES & CONTROL WORKFLOWS */}
+          {activeModule === 'customers' && canAccessModule(userRole, 'customers') && (
+            <CustomerManagementView
+              customers={dataset.customers}
+              salesOrders={dataset.salesOrders}
+              customerPayments={dataset.customerPayments}
+              receipts={dataset.receipts}
+              currency={currency}
+              canWrite={canManageCustomersAndSales(userRole)}
+              onSaveCustomer={async (data: CustomerFormInput, editId?: string) => {
+                await saveCustomer(user.uid, actorName, data, editId);
+                await refreshData(user.uid, isAdmin);
+                notify(editId ? `Updated customer ${data.name}` : `Registered customer ${data.name}`);
+              }}
+              onOpenReceipt={(receipt) => setActiveReceiptModal(receipt)}
+              onStartSaleForCustomer={(custId) => {
+                setPreselectedSaleCustomerId(custId);
+                setActiveModule('sales-orders');
+              }}
+              onOpenPaymentForCustomer={(custId, saleId) => {
+                setPreselectedPaymentTarget({ customerId: custId, saleId });
+                setActiveModule('customer-payments');
+              }}
+              onOpenStatementForCustomer={(custId) => {
+                setPreselectedStatementCustomerId(custId);
+                setActiveModule('customer-statements');
+              }}
+            />
+          )}
+
+          {activeModule === 'sales-orders' && canAccessModule(userRole, 'sales-orders') && (
+            <SalesOrdersView
+              customers={dataset.customers}
+              items={dataset.items}
+              stockSummaries={analytics.stockSummaries}
+              salesOrders={dataset.salesOrders}
+              receipts={dataset.receipts}
+              company={dataset.company}
+              currency={currency}
+              canWrite={canMutateModule(userRole, 'sales-orders')}
+              preselectedCustomerId={preselectedSaleCustomerId}
+              onClearPreselectedCustomer={() => setPreselectedSaleCustomerId(null)}
+              onCreateSale={async (input) => {
+                const res = await createSaleOrder(user.uid, actorName, userRole, input);
+                await refreshData(user.uid, isAdmin);
+                notify(
+                  res.creditExceptionRequired
+                    ? `Created ${res.invoiceNo} (Credit limit exception flagged for ED review)`
+                    : `Created ${res.invoiceNo}`
+                );
+                return res;
+              }}
+              onRequestGoodsRelease={async (sale, cust, requestedReleaseDate, reason) => {
+                await submitGoodsReleaseRequest(user.uid, actorName, userRole, sale, cust, {
+                  requestedReleaseDate,
+                  reason,
+                });
+                await refreshData(user.uid, isAdmin);
+                notify(`Submitted Goods Release request for ${sale.invoiceNo}`);
+              }}
+              onSubmitRefundRequest={async (sale, input) => {
+                await submitRefundRequest(user.uid, actorName, userRole, sale, input);
+                await refreshData(user.uid, isAdmin);
+                notify(`Submitted ${input.refundType} request for ${sale.invoiceNo}`);
+              }}
+              onOpenReceipt={(receipt) => setActiveReceiptModal(receipt)}
+              onOpenPaymentForCustomer={(custId, saleId) => {
+                setPreselectedPaymentTarget({ customerId: custId, saleId });
+                setActiveModule('customer-payments');
+              }}
+            />
+          )}
+
+          {activeModule === 'sales-receipts' && canAccessModule(userRole, 'sales-receipts') && (
+            <SalesReceiptsView
+              receipts={dataset.receipts}
+              currency={currency}
+              onOpenReceipt={(receipt) => setActiveReceiptModal(receipt)}
+              onReprintReceipt={async (receipt) => {
+                await incrementReceiptReprint(receipt);
+                await refreshData(user.uid, isAdmin);
+                setActiveReceiptModal({
+                  ...receipt,
+                  reprintCount: (receipt.reprintCount || 0) + 1,
+                });
+                notify(`Reprint counter logged for ${receipt.receiptNo}`);
+              }}
+            />
+          )}
+
+          {activeModule === 'customer-statements' &&
+            canAccessModule(userRole, 'customer-statements') && (
+              <CustomerStatementView
+                customers={dataset.customers}
+                ledgerEntries={dataset.customerLedger}
+                company={dataset.company}
+                currency={currency}
+                preselectedCustomerId={preselectedStatementCustomerId}
+                onClearPreselectedCustomer={() => setPreselectedStatementCustomerId(null)}
+              />
+            )}
+
+          {activeModule === 'customer-payments' &&
+            canAccessModule(userRole, 'customer-payments') && (
+              <CustomerPaymentsView
+                customers={dataset.customers}
+                salesOrders={dataset.salesOrders}
+                customerPayments={dataset.customerPayments}
+                receipts={dataset.receipts}
+                currency={currency}
+                userRole={userRole}
+                preselectedTarget={preselectedPaymentTarget}
+                onClearPreselectedTarget={() => setPreselectedPaymentTarget(null)}
+                onSubmitPayment={async (input) => {
+                  await submitCustomerPaymentRequest(user.uid, actorName, userRole, input);
+                  await refreshData(user.uid, isAdmin);
+                  notify('Customer payment submitted for Executive Director verification');
+                }}
+                onReviewPayment={async (pay, decision, comment) => {
+                  const targetCust = dataset.customers.find((c) => c.id === pay.customerId);
+                  const res = await reviewCustomerPayment(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    pay.id,
+                    decision,
+                    comment,
+                    targetCust
+                      ? {
+                          email: targetCust.email,
+                          phone: targetCust.phone,
+                          address: targetCust.address,
+                        }
+                      : undefined
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(
+                    res.receiptNo
+                      ? `Payment verified; official receipt ${res.receiptNo} generated`
+                      : `Payment ${pay.paymentRef} marked ${decision}`
+                  );
+                }}
+                onResubmitPayment={async (pay, updates) => {
+                  await resubmitReturnedCustomerPayment(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    pay,
+                    updates
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Resubmitted payment ${pay.paymentRef}`);
+                }}
+                onOpenReceipt={(receipt) => setActiveReceiptModal(receipt)}
+              />
+            )}
+
+          {activeModule === 'goods-release' && canAccessModule(userRole, 'goods-release') && (
+            <GoodsReleaseView
+              goodsReleases={dataset.goodsReleases}
+              salesOrders={dataset.salesOrders}
+              customers={dataset.customers}
+              stockSummaries={analytics.stockSummaries}
+              currency={currency}
+              userRole={userRole}
+              onSubmitRelease={async (sale, cust, requestedReleaseDate, reason) => {
+                await submitGoodsReleaseRequest(user.uid, actorName, userRole, sale, cust, {
+                  requestedReleaseDate,
+                  reason,
+                });
+                await refreshData(user.uid, isAdmin);
+                notify(`Submitted Goods Release for ${sale.invoiceNo}`);
+              }}
+              onReviewRelease={async (rel, decision, comment) => {
+                await reviewGoodsReleaseRequest(
+                  user.uid,
+                  actorName,
+                  userRole,
+                  rel.id,
+                  decision,
+                  comment
+                );
+                await refreshData(user.uid, isAdmin);
+                notify(`Goods Release ${rel.releaseNo}: ${decision}`);
+              }}
+              onDispatchRelease={async (rel, dispatchNotes) => {
+                await dispatchApprovedGoodsRelease(
+                  user.uid,
+                  actorName,
+                  userRole,
+                  rel.id,
+                  dispatchNotes,
+                  dataset.items,
+                  currentStockMap,
+                  Boolean(dataset.company?.allowBackorders)
+                );
+                await refreshData(user.uid, isAdmin);
+                notify(`Dispatched ${rel.releaseNo} and deducted perpetual stock`);
+              }}
+            />
+          )}
+
+          {activeModule === 'payment-approvals' &&
+            canAccessModule(userRole, 'payment-approvals') && (
+              <OutgoingPaymentsView
+                outgoingPayments={dataset.outgoingPayments}
+                currency={currency}
+                userRole={userRole}
+                onSubmitOutgoing={async (input) => {
+                  await submitOutgoingPaymentRequest(user.uid, actorName, userRole, input);
+                  await refreshData(user.uid, isAdmin);
+                  notify('Outgoing payment submitted for ED authorization');
+                }}
+                onReviewOutgoing={async (req, decision, comment) => {
+                  await reviewOutgoingPaymentRequest(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    req.id,
+                    decision,
+                    comment
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Outgoing payment ${req.requestNo}: ${decision}`);
+                }}
+                onExecuteOutgoing={async (req, input) => {
+                  await executeApprovedOutgoingPayment(user.uid, actorName, userRole, req.id, input);
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Executed payment ${req.requestNo} (Ref: ${input.executedRef})`);
+                }}
+              />
+            )}
+
+          {activeModule === 'expense-approvals' &&
+            canAccessModule(userRole, 'expense-approvals') && (
+              <ExpenseApprovalsView
+                expenses={dataset.expenses}
+                currency={currency}
+                userRole={userRole}
+                onSubmitExpenseReq={async (input) => {
+                  await submitExpenseWorkflowRequest(user.uid, actorName, userRole, input);
+                  await refreshData(user.uid, isAdmin);
+                  notify('Expense request submitted for ED approval');
+                }}
+                onReviewExpense={async (exp, decision, comment) => {
+                  await reviewExpenseWorkflowRequest(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    exp.id,
+                    decision,
+                    comment
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Expense decision recorded: ${decision}`);
+                }}
+                onPayExpense={async (exp, executedRef, paymentMethod, executedDate) => {
+                  await payApprovedExpense(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    exp.id,
+                    executedRef,
+                    paymentMethod,
+                    executedDate
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Expense reconciled Paid (Ref: ${executedRef})`);
+                }}
+              />
+            )}
+
+          {activeModule === 'purchase-approvals' &&
+            canAccessModule(userRole, 'purchase-approvals') && (
+              <PurchaseApprovalsView
+                purchaseRequests={dataset.purchaseRequests}
+                items={dataset.items}
+                suppliers={dataset.suppliers}
+                stockSummaries={analytics.stockSummaries}
+                currency={currency}
+                userRole={userRole}
+                onSubmitPR={async (input) => {
+                  await submitPurchaseRequest(user.uid, actorName, userRole, input);
+                  await refreshData(user.uid, isAdmin);
+                  notify('Purchase request submitted for ED approval');
+                }}
+                onReviewPR={async (pr, decision, comment) => {
+                  await reviewPurchaseRequest(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    pr.id,
+                    decision,
+                    comment
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Purchase request ${pr.requestNo}: ${decision}`);
+                }}
+                onConvertToPo={async (pr) => {
+                  const res = await convertApprovedPurchaseRequestToPo(
+                    user.uid,
+                    actorName,
+                    userRole,
+                    pr.id
+                  );
+                  await refreshData(user.uid, isAdmin);
+                  notify(`Converted ${pr.requestNo} to Purchase Order ${res.poNumber}`);
+                }}
+              />
+            )}
+
+          {activeModule === 'executive-approvals' && isSuperadmin && (
+            <ExecutiveApprovalsDashboardView
+              goodsReleases={dataset.goodsReleases}
+              customerPayments={dataset.customerPayments}
+              outgoingPayments={dataset.outgoingPayments}
+              expenses={dataset.expenses}
+              purchaseRequests={dataset.purchaseRequests}
+              refundRequests={dataset.refundRequests}
+              currency={currency}
+              onReviewGoodsRelease={async (rel, dec, comment) => {
+                await reviewGoodsReleaseRequest(user.uid, actorName, userRole, rel.id, dec, comment);
+                await refreshData(user.uid, isAdmin);
+                notify(`Goods Release ${rel.releaseNo}: ${dec}`);
+              }}
+              onReviewCustomerPayment={async (pay, dec, comment) => {
+                const targetCust = dataset.customers.find((c) => c.id === pay.customerId);
+                const res = await reviewCustomerPayment(
+                  user.uid,
+                  actorName,
+                  userRole,
+                  pay.id,
+                  dec,
+                  comment,
+                  targetCust
+                    ? {
+                        email: targetCust.email,
+                        phone: targetCust.phone,
+                        address: targetCust.address,
+                      }
+                    : undefined
+                );
+                await refreshData(user.uid, isAdmin);
+                notify(
+                  res.receiptNo
+                    ? `Verified payment ${pay.paymentRef}; issued ${res.receiptNo}`
+                    : `Payment ${pay.paymentRef}: ${dec}`
+                );
+              }}
+              onReviewOutgoingPayment={async (opay, dec, comment) => {
+                await reviewOutgoingPaymentRequest(
+                  user.uid,
+                  actorName,
+                  userRole,
+                  opay.id,
+                  dec,
+                  comment
+                );
+                await refreshData(user.uid, isAdmin);
+                notify(`Outgoing payment ${opay.requestNo}: ${dec}`);
+              }}
+              onReviewExpense={async (exp, dec, comment) => {
+                await reviewExpenseWorkflowRequest(
+                  user.uid,
+                  actorName,
+                  userRole,
+                  exp.id,
+                  dec,
+                  comment
+                );
+                await refreshData(user.uid, isAdmin);
+                notify(`Expense decision: ${dec}`);
+              }}
+              onReviewPurchaseRequest={async (pr, dec, comment) => {
+                await reviewPurchaseRequest(user.uid, actorName, userRole, pr.id, dec, comment);
+                await refreshData(user.uid, isAdmin);
+                notify(`Purchase request ${pr.requestNo}: ${dec}`);
+              }}
+              onReviewRefundRequest={async (ref, dec, comment) => {
+                await reviewRefundRequest(
+                  user.uid,
+                  actorName,
+                  userRole,
+                  ref.id,
+                  dec,
+                  comment,
+                  dataset.items
+                );
+                await refreshData(user.uid, isAdmin);
+                notify(`Refund/Reversal ${ref.refundNo}: ${dec}`);
+              }}
+            />
+          )}
+
+          {activeModule === 'approval-logs' && canAccessModule(userRole, 'approval-logs') && (
+            <ApprovalLogsView logs={dataset.approvalAuditLogs} currency={currency} />
           )}
 
           {/* ADMINISTRATION */}
@@ -2169,16 +2682,33 @@ export default function App() {
         }}
       />
 
+      {/* Printable Sales / Payment Receipt & Invoice Modal */}
+      <ReceiptViewModal
+        receipt={activeReceiptModal}
+        company={dataset.company}
+        currency={currency}
+        onClose={() => setActiveReceiptModal(null)}
+        onReprint={async (receipt) => {
+          await incrementReceiptReprint(receipt);
+          await refreshData(user.uid, isAdmin);
+          setActiveReceiptModal({
+            ...receipt,
+            reprintCount: (receipt.reprintCount || 0) + 1,
+          });
+          notify(`Reprint recorded for ${receipt.receiptNo}`);
+        }}
+      />
+
       {/* Confirm Delete Modal */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 bg-[#0F2D5C]/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-semibold text-[#0F2442] dark:text-white">
+        <div className="fixed inset-0 z-50 bg-[#063A7A]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
               Delete Record
             </h3>
-            <p className="text-sm text-[#5B6B84] dark:text-[#94A3B8]">
+            <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
               Permanently remove{' '}
-              <span className="font-medium text-[#0F2442] dark:text-white">
+              <span className="font-medium text-[#0F172A] dark:text-white">
                 {confirmDelete.label}
               </span>
               ? This cannot be undone.
@@ -2187,7 +2717,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="px-3.5 py-1.5 text-xs font-medium text-[#0F2442] dark:text-white border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#162947] rounded-md"
+                className="px-3.5 py-1.5 text-xs font-medium text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] rounded-md"
               >
                 Cancel
               </button>
@@ -2208,12 +2738,12 @@ export default function App() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto bg-white dark:bg-[#101F36] border rounded-lg px-4 py-2.5 shadow-lg flex items-center gap-2.5 text-xs font-medium text-[#0F2442] dark:text-white ${
+            className={`pointer-events-auto bg-white dark:bg-[#0D1E3A] border rounded-lg px-4 py-2.5 shadow-lg flex items-center gap-2.5 text-xs font-medium text-[#0F172A] dark:text-white ${
               t.tone === 'error'
                 ? 'border-[#FCA5A5] dark:border-[#F06262]/60'
                 : t.tone === 'info'
-                  ? 'border-[#F3C64F] dark:border-[#D49A1A]/60'
-                  : 'border-[#DCE5F2] dark:border-[#1E3356]'
+                  ? 'border-[#F9E2AF] dark:border-[#D4AF37]/60'
+                  : 'border-[#E2E8F0] dark:border-[#1E3A5F]'
             }`}
           >
             <span
@@ -2221,15 +2751,15 @@ export default function App() {
                 t.tone === 'error'
                   ? 'bg-[#F06262]'
                   : t.tone === 'info'
-                    ? 'bg-[#D49A1A]'
-                    : 'bg-[#1D4ED8]'
+                    ? 'bg-[#D4AF37]'
+                    : 'bg-[#0A4DA2]'
               }`}
             />
             <span>{t.message}</span>
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-              className="text-[#5B6B84] hover:text-[#0F2442] dark:hover:text-white"
+              className="text-[#475569] hover:text-[#0F172A] dark:hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>

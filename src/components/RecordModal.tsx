@@ -253,20 +253,20 @@ export function RecordModal({
   const setField = (k: string, v: unknown) => setForm((prev) => ({ ...prev, [k]: v }));
 
   const inputCls =
-    'w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25';
-  const labelCls = 'block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1';
+    'w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0A4DA2]/25';
+  const labelCls = 'block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F2D5C]/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
-        <div className="px-5 py-4 border-b border-[#DCE5F2] dark:border-[#1E3356] bg-[#F6F8FC] dark:bg-[#0A1526] rounded-t-xl flex items-center justify-between">
-          <h3 className="text-base font-semibold text-[#0F2442] dark:text-white">
+    <div className="fixed inset-0 z-50 bg-[#063A7A]/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F8FAFC] dark:bg-[#07152B] rounded-t-xl flex items-center justify-between">
+          <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
             {editingRecord ? `Edit ${MODULE_TITLES[moduleKey]}` : `New ${MODULE_TITLES[moduleKey]}`}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#5B6B84] hover:text-[#0F2442] dark:hover:text-white rounded-lg"
+            className="p-1.5 text-[#475569] hover:text-[#0F172A] dark:hover:text-white rounded-lg"
           >
             <X className="w-4 h-4" />
           </button>
@@ -303,7 +303,7 @@ export function RecordModal({
           }}
         >
           {error && (
-            <div className="text-xs text-[#D94848] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FCA5A5] dark:border-[#F06262]/40 rounded-lg px-3 py-2">
+            <div className="text-xs text-[#DC2626] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FCA5A5] dark:border-[#F06262]/40 rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -483,16 +483,16 @@ export function RecordModal({
               </div>
 
               {bomCheckRows.length > 0 && (
-                <div className="sm:col-span-2 border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg overflow-hidden">
-                  <div className="px-3 py-2 bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356] flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#0F2442] dark:text-white">
+                <div className="sm:col-span-2 border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg overflow-hidden">
+                  <div className="px-3 py-2 bg-[#F8FAFC] dark:bg-[#07152B] border-b border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#0F172A] dark:text-white">
                       BOM Material Readiness Check
                     </span>
                     <span
                       className={
                         bomCheckRows.some((r) => r.shortage > 0)
-                          ? 'font-medium text-[#B47B09] dark:text-[#F3C64F]'
-                          : 'font-medium text-[#1D4ED8] dark:text-[#60A5FA]'
+                          ? 'font-medium text-[#B8860B] dark:text-[#F9E2AF]'
+                          : 'font-medium text-[#0A4DA2] dark:text-[#60A5FA]'
                       }
                     >
                       {bomCheckRows.some((r) => r.shortage > 0)
@@ -500,24 +500,24 @@ export function RecordModal({
                         : 'All BOM materials in stock'}
                     </span>
                   </div>
-                  <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356] text-xs">
+                  <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F] text-xs">
                     {bomCheckRows.map((row) => (
                       <div key={row.id} className="px-3 py-2 flex items-center justify-between gap-3">
-                        <span className="font-medium text-[#0F2442] dark:text-white truncate">
+                        <span className="font-medium text-[#0F172A] dark:text-white truncate">
                           {row.componentName}
                         </span>
                         <div className="flex items-center gap-4 font-mono tabular-nums shrink-0">
-                          <span className="text-[#5B6B84] dark:text-[#94A3B8]">
+                          <span className="text-[#475569] dark:text-[#94A3B8]">
                             Need {row.required} {row.unit}
                           </span>
-                          <span className="text-[#0F2442] dark:text-white">
+                          <span className="text-[#0F172A] dark:text-white">
                             Stock {row.onHand} {row.unit}
                           </span>
                           <span
                             className={
                               row.shortage > 0
-                                ? 'font-semibold text-[#D94848] dark:text-[#FCA5A5]'
-                                : 'font-semibold text-[#1D4ED8] dark:text-[#60A5FA]'
+                                ? 'font-semibold text-[#DC2626] dark:text-[#FCA5A5]'
+                                : 'font-semibold text-[#0A4DA2] dark:text-[#60A5FA]'
                             }
                           >
                             {row.shortage > 0 ? `-${row.shortage}` : 'OK'}
@@ -1101,7 +1101,7 @@ export function RecordModal({
                 <input
                   readOnly
                   value={numVal('totalCost').toFixed(2)}
-                  className={`${inputCls} font-mono bg-[#EFF6FF] dark:bg-[#0A1526]`}
+                  className={`${inputCls} font-mono bg-[#F0F7FF] dark:bg-[#07152B]`}
                 />
               </div>
               <div className="sm:col-span-2">
@@ -1390,18 +1390,18 @@ export function RecordModal({
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#DCE5F2] dark:border-[#1E3356] flex items-center justify-end gap-2">
+          <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-[#0F2442] dark:text-white border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#162947] rounded-lg"
+              className="px-4 py-2 text-xs font-medium text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#13294B] rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-lg"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] disabled:opacity-50 rounded-lg"
             >
               {saving ? 'Saving...' : 'Save Record'}
             </button>
@@ -1445,16 +1445,16 @@ export function MaintenanceModal({
   if (!machine) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F2D5C]/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl w-full max-w-md shadow-2xl">
-        <div className="px-5 py-4 border-b border-[#DCE5F2] dark:border-[#1E3356] bg-[#F6F8FC] dark:bg-[#0A1526] rounded-t-xl flex items-center justify-between">
-          <h3 className="text-base font-semibold text-[#0F2442] dark:text-white">
+    <div className="fixed inset-0 z-50 bg-[#063A7A]/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-xl w-full max-w-md shadow-2xl">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E3A5F] bg-[#F8FAFC] dark:bg-[#07152B] rounded-t-xl flex items-center justify-between">
+          <h3 className="text-base font-semibold text-[#0F172A] dark:text-white">
             Log Service — {machine.machineName}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-[#5B6B84] hover:text-[#0F2442] dark:hover:text-white"
+            className="p-1 text-[#475569] hover:text-[#0F172A] dark:hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1484,7 +1484,7 @@ export function MaintenanceModal({
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1">
+              <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
                 Service Date
               </label>
               <input
@@ -1492,17 +1492,17 @@ export function MaintenanceModal({
                 required
                 value={maintenanceDate}
                 onChange={(e) => setMaintenanceDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                className="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1">
+              <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
                 Service Type
               </label>
               <select
                 value={maintenanceType}
                 onChange={(e) => setMaintenanceType(e.target.value as MaintenanceType)}
-                className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                className="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white"
               >
                 <option value="Preventive">Preventive</option>
                 <option value="Corrective">Corrective</option>
@@ -1511,17 +1511,17 @@ export function MaintenanceModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1">
+              <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
                 Technician
               </label>
               <input
                 value={technicianName}
                 onChange={(e) => setTechnicianName(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                className="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1">
+              <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
                 Service Cost
               </label>
               <input
@@ -1530,12 +1530,12 @@ export function MaintenanceModal({
                 step="0.01"
                 value={cost}
                 onChange={(e) => setCost(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                className="w-full px-3 py-2 text-sm font-mono bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1">
+            <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
               Next Scheduled Maintenance
             </label>
             <input
@@ -1543,32 +1543,32 @@ export function MaintenanceModal({
               required
               value={nextScheduledDate}
               onChange={(e) => setNextScheduledDate(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#5B6B84] dark:text-[#94A3B8] mb-1">
+            <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8] mb-1">
               Notes
             </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+              className="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#13294B] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg text-[#0F172A] dark:text-white"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-[#0F2442] dark:text-white border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg hover:bg-[#F6F8FC] dark:hover:bg-[#162947]"
+              className="px-4 py-2 text-xs font-medium text-[#0F172A] dark:text-white border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#13294B]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-[#1565C0] rounded-lg"
             >
               {saving ? 'Logging...' : 'Complete Service'}
             </button>

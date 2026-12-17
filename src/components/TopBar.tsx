@@ -104,25 +104,25 @@ export function TopBar({
   return (
     <header
       ref={barRef}
-      className="h-14 bg-white dark:bg-[#101F36] border-b border-[#DCE5F2] dark:border-[#1E3356] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30"
+      className="h-14 bg-white dark:bg-[#0D1E3A] border-b border-[#E2E8F0] dark:border-[#1E3A5F] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30"
     >
       {/* Left: Mobile Trigger & Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileNav}
-          className="lg:hidden p-1.5 text-[#0F2D5C] dark:text-blue-200 rounded-md hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A]"
+          className="lg:hidden p-1.5 text-[#063A7A] dark:text-blue-200 rounded-md hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2]"
           title="Open navigation"
         >
           <Menu className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
-          <span className="text-[#B47B09] dark:text-[#F3C64F] font-semibold hidden md:inline whitespace-nowrap">
+          <span className="text-[#B8860B] dark:text-[#F9E2AF] font-semibold hidden md:inline whitespace-nowrap">
             {meta.group}
           </span>
-          <span className="text-[#DCE5F2] dark:text-blue-800 hidden md:inline">/</span>
-          <h1 className="font-display font-bold text-[#0F2442] dark:text-white truncate">
+          <span className="text-[#E2E8F0] dark:text-blue-800 hidden md:inline">/</span>
+          <h1 className="font-display font-bold text-[#0F172A] dark:text-white truncate">
             {meta.title}
           </h1>
         </div>
@@ -133,17 +133,17 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-xs text-[#5B6B84] dark:text-blue-200 bg-[#F6F8FC] dark:bg-[#0A1526] hover:bg-blue-50 dark:hover:bg-[#193F7A] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md whitespace-nowrap transition-colors"
+          className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-xs text-[#475569] dark:text-blue-200 bg-[#F8FAFC] dark:bg-[#07152B] hover:bg-blue-50 dark:hover:bg-[#0A4DA2] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md whitespace-nowrap transition-colors"
         >
-          <Search className="w-3.5 h-3.5 text-[#1D4ED8]" />
+          <Search className="w-3.5 h-3.5 text-[#0A4DA2]" />
           <span>Search plant...</span>
-          <span className="font-mono text-[10px] text-[#B47B09] dark:text-[#F3C64F] pl-1.5">Ctrl+K</span>
+          <span className="font-mono text-[10px] text-[#B8860B] dark:text-[#F9E2AF] pl-1.5">Ctrl+K</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenSearch}
-          className="sm:hidden p-1.5 text-[#0F2D5C] dark:text-blue-200 border border-[#DCE5F2] dark:border-[#1E3356] rounded-md hover:bg-blue-50"
+          className="sm:hidden p-1.5 text-[#063A7A] dark:text-blue-200 border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-md hover:bg-blue-50"
           title="Global Search (Ctrl+K)"
         >
           <Search className="w-4 h-4" />
@@ -155,9 +155,9 @@ export function TopBar({
               <button
                 type="button"
                 onClick={onExportActiveModule}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#0F2D5C] dark:text-white border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] rounded-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#063A7A] dark:text-white border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] rounded-md whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-[#D49A1A]" />
+                <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span className="hidden xl:inline">Export Excel</span>
               </button>
             )}
@@ -165,7 +165,7 @@ export function TopBar({
               <button
                 type="button"
                 onClick={() => onQuickCreate(meta.crud!)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-blue-800 rounded-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A4DA2] hover:bg-blue-800 rounded-md whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Add Record</span>
@@ -184,17 +184,17 @@ export function TopBar({
                 setNotifOpen(false);
                 setProfileOpen(false);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0F2D5C] dark:text-white bg-[#FEF9E7] dark:bg-[#193F7A] border border-[#D49A1A]/40 hover:border-[#D49A1A] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#063A7A] dark:text-white bg-[#FFFDF5] dark:bg-[#0A4DA2] border border-[#D4AF37]/40 hover:border-[#D4AF37] rounded-md whitespace-nowrap"
               title="Quick Create Actions"
             >
-              <Plus className="w-3.5 h-3.5 text-[#B47B09] dark:text-[#F3C64F]" />
+              <Plus className="w-3.5 h-3.5 text-[#B8860B] dark:text-[#F9E2AF]" />
               <span className="hidden md:inline">Quick Action</span>
-              <ChevronDown className="w-3 h-3 text-[#B47B09] dark:text-[#F3C64F]" />
+              <ChevronDown className="w-3 h-3 text-[#B8860B] dark:text-[#F9E2AF]" />
             </button>
 
             {quickOpen && (
-              <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg shadow-xl py-1.5 z-50">
-                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B47B09] dark:text-[#F3C64F] border-b border-[#DCE5F2] dark:border-[#1E3356]">
+              <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg shadow-xl py-1.5 z-50">
+                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B8860B] dark:text-[#F9E2AF] border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
                   Create Record
                 </div>
                 {quickActions.map((act) => (
@@ -206,12 +206,12 @@ export function TopBar({
                       onNavigate(act.mod);
                       onQuickCreate(act.mod);
                     }}
-                    className="w-full text-left px-3 py-2 hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] transition-colors"
+                    className="w-full text-left px-3 py-2 hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] transition-colors"
                   >
-                    <div className="text-xs font-semibold text-[#0F2442] dark:text-white">
+                    <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
                       {act.label}
                     </div>
-                    <div className="text-[11px] text-[#5B6B84] dark:text-blue-200">{act.hint}</div>
+                    <div className="text-[11px] text-[#475569] dark:text-blue-200">{act.hint}</div>
                   </button>
                 ))}
               </div>
@@ -228,14 +228,14 @@ export function TopBar({
               setQuickOpen(false);
               setProfileOpen(false);
             }}
-            className="relative p-1.5 text-[#0F2D5C] dark:text-blue-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] rounded-md"
+            className="relative p-1.5 text-[#063A7A] dark:text-blue-200 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] rounded-md"
             title="Operational Notifications"
           >
             <Bell className="w-4 h-4" />
             {notifications.length > 0 && (
               <span
                 className={`absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded text-[10px] font-mono font-bold text-white flex items-center justify-center ${
-                  criticalCount > 0 ? 'bg-[#F06262]' : 'bg-[#D49A1A]'
+                  criticalCount > 0 ? 'bg-[#F06262]' : 'bg-[#D4AF37]'
                 }`}
               >
                 {notifications.length > 9 ? '9+' : notifications.length}
@@ -244,9 +244,9 @@ export function TopBar({
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-1.5 w-80 bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg shadow-xl overflow-hidden z-50">
-              <div className="px-3.5 py-2.5 border-b border-[#DCE5F2] dark:border-[#1E3356] flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0F2442] dark:text-white">
+            <div className="absolute right-0 mt-1.5 w-80 bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg shadow-xl overflow-hidden z-50">
+              <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] dark:border-[#1E3A5F] flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
                   Operational Alerts ({notifications.length})
                 </span>
                 {canAccessModule(userRole, 'analytics') && (
@@ -256,16 +256,16 @@ export function TopBar({
                       setNotifOpen(false);
                       onNavigate('analytics');
                     }}
-                    className="text-[11px] font-semibold text-[#1D4ED8] dark:text-[#F3C64F] hover:underline"
+                    className="text-[11px] font-semibold text-[#0A4DA2] dark:text-[#F9E2AF] hover:underline"
                   >
                     Open Intelligence
                   </button>
                 )}
               </div>
 
-              <div className="max-h-80 overflow-y-auto divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
+              <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#1E3A5F]">
                 {notifications.length === 0 ? (
-                  <div className="py-8 px-4 text-center text-xs text-[#5B6B84] dark:text-blue-200">
+                  <div className="py-8 px-4 text-center text-xs text-[#475569] dark:text-blue-200">
                     All operational thresholds are healthy.
                   </div>
                 ) : (
@@ -277,20 +277,20 @@ export function TopBar({
                         setNotifOpen(false);
                         onNavigate(n.targetModule);
                       }}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] flex items-start gap-2.5 transition-colors"
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] flex items-start gap-2.5 transition-colors"
                     >
                       {n.severity === 'critical' ? (
                         <ShieldAlert className="w-4 h-4 text-[#F06262] shrink-0 mt-0.5" />
                       ) : n.severity === 'warning' ? (
-                        <AlertTriangle className="w-4 h-4 text-[#D49A1A] shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
                       ) : (
-                        <Wrench className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                        <Wrench className="w-4 h-4 text-[#0A4DA2] shrink-0 mt-0.5" />
                       )}
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#0F2442] dark:text-white truncate">
+                        <div className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
                           {n.title}
                         </div>
-                        <div className="text-[11px] text-[#5B6B84] dark:text-blue-200 line-clamp-2">
+                        <div className="text-[11px] text-[#475569] dark:text-blue-200 line-clamp-2">
                           {n.detail}
                         </div>
                       </div>
@@ -306,7 +306,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onToggleTheme}
-          className="p-1.5 text-[#0F2D5C] dark:text-[#F3C64F] border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] rounded-md"
+          className="p-1.5 text-[#063A7A] dark:text-[#F9E2AF] border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] rounded-md"
           title={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
         >
           {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -321,29 +321,29 @@ export function TopBar({
               setQuickOpen(false);
               setNotifOpen(false);
             }}
-            className="inline-flex items-center gap-2 pl-1.5 pr-2 py-1 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] rounded-md"
+            className="inline-flex items-center gap-2 pl-1.5 pr-2 py-1 border border-[#E2E8F0] dark:border-[#1E3A5F] hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] rounded-md"
           >
-            <span className="w-6 h-6 rounded bg-[#0F2D5C] border border-[#D49A1A]/60 text-[#F3C64F] text-[10px] font-bold flex items-center justify-center">
+            <span className="w-6 h-6 rounded bg-[#063A7A] border border-[#D4AF37]/60 text-[#F9E2AF] text-[10px] font-bold flex items-center justify-center">
               {initials || 'OP'}
             </span>
-            <span className="hidden lg:inline text-xs font-semibold text-[#0F2442] dark:text-white max-w-28 truncate">
+            <span className="hidden lg:inline text-xs font-semibold text-[#0F172A] dark:text-white max-w-28 truncate">
               {actorName}
             </span>
-            <ChevronDown className="w-3 h-3 text-[#5B6B84]" />
+            <ChevronDown className="w-3 h-3 text-[#475569]" />
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 mt-1.5 w-60 bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg shadow-xl py-1.5 z-50">
-              <div className="px-3.5 py-2 border-b border-[#DCE5F2] dark:border-[#1E3356]">
-                <div className="text-xs font-semibold text-[#0F2442] dark:text-white truncate">
+            <div className="absolute right-0 mt-1.5 w-60 bg-white dark:bg-[#0D1E3A] border border-[#E2E8F0] dark:border-[#1E3A5F] rounded-lg shadow-xl py-1.5 z-50">
+              <div className="px-3.5 py-2 border-b border-[#E2E8F0] dark:border-[#1E3A5F]">
+                <div className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
                   {actorName}
                 </div>
                 {userEmail && (
-                  <div className="text-[11px] font-mono text-[#5B6B84] dark:text-blue-200 truncate">
+                  <div className="text-[11px] font-mono text-[#475569] dark:text-blue-200 truncate">
                     {userEmail}
                   </div>
                 )}
-                <div className="text-[11px] font-semibold text-[#B47B09] dark:text-[#F3C64F] mt-0.5">
+                <div className="text-[11px] font-semibold text-[#B8860B] dark:text-[#F9E2AF] mt-0.5">
                   Role: {roleLabel}
                 </div>
               </div>
@@ -355,9 +355,9 @@ export function TopBar({
                     setProfileOpen(false);
                     onNavigate('company');
                   }}
-                  className="w-full text-left px-3.5 py-2 text-xs text-[#0F2442] dark:text-white hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] flex items-center gap-2"
+                  className="w-full text-left px-3.5 py-2 text-xs text-[#0F172A] dark:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] flex items-center gap-2"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                  <Building2 className="w-3.5 h-3.5 text-[#0A4DA2]" />
                   Company Settings
                 </button>
               )}
@@ -369,21 +369,21 @@ export function TopBar({
                     setProfileOpen(false);
                     onNavigate('users');
                   }}
-                  className="w-full text-left px-3.5 py-2 text-xs text-[#0F2442] dark:text-white hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] flex items-center gap-2"
+                  className="w-full text-left px-3.5 py-2 text-xs text-[#0F172A] dark:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#0A4DA2] flex items-center gap-2"
                 >
-                  <Users className="w-3.5 h-3.5 text-[#D49A1A]" />
+                  <Users className="w-3.5 h-3.5 text-[#D4AF37]" />
                   User Management
                 </button>
               )}
 
-              <div className="border-t border-[#DCE5F2] dark:border-[#1E3356] mt-1 pt-1">
+              <div className="border-t border-[#E2E8F0] dark:border-[#1E3A5F] mt-1 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setProfileOpen(false);
                     onSignOut();
                   }}
-                  className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#D94848] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-rose-950/30 flex items-center gap-2"
+                  className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#DC2626] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-rose-950/30 flex items-center gap-2"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Sign out

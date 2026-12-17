@@ -424,20 +424,21 @@ export function computeDashboardAnalytics(
     if (exp.status === 'Paid' || exp.status === 'Approved') {
       bucket.paidApproved += exp.amount || 0;
       approvedAndPaidExpenses += exp.amount || 0;
+
+      const cat = exp.category?.trim() || 'Uncategorized';
+      const cb = expCatMap.get(cat) || { amount: 0, count: 0 };
+      cb.amount += exp.amount || 0;
+      cb.count += 1;
+      expCatMap.set(cat, cb);
     } else {
       bucket.pending += exp.amount || 0;
       pendingExpenses += exp.amount || 0;
     }
     monthBuckets.set(month, bucket);
-
-    const cat = exp.category?.trim() || 'Uncategorized';
-    const cb = expCatMap.get(cat) || { amount: 0, count: 0 };
-    cb.amount += exp.amount || 0;
-    cb.count += 1;
-    expCatMap.set(cat, cb);
   }
 
-  const totalOperatingExpenses = approvedAndPaidExpenses + pendingExpenses;
+  // Confirmed operating expenses strictly exclude Pending and Rejected requests
+  const totalOperatingExpenses = approvedAndPaidExpenses;
 
   const monthlyExpensesAsc = Array.from(monthBuckets.entries())
     .sort(([a], [b]) => a.localeCompare(b))

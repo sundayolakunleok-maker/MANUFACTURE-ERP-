@@ -12,8 +12,8 @@ export function StatusText({ value }: { value: string }) {
 
   if (['active', 'pass', 'approved', 'completed', 'paid', 'in', 'healthy', 'ok'].includes(norm)) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 whitespace-nowrap">
-        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8] dark:text-blue-400" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A4DA2] dark:text-blue-400 whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#0A4DA2] dark:text-blue-400" />
         <span>{value}</span>
       </span>
     );
@@ -21,7 +21,7 @@ export function StatusText({ value }: { value: string }) {
 
   if (['fail', 'rejected', 'cancelled', 'out', 'critical', 'overdue'].includes(norm)) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94848] dark:text-[#FCA5A5] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#DC2626] dark:text-[#FCA5A5] whitespace-nowrap">
         <XCircle className="w-3.5 h-3.5 shrink-0 text-[#F06262] dark:text-[#FCA5A5]" />
         <span>{value}</span>
       </span>
@@ -30,8 +30,8 @@ export function StatusText({ value }: { value: string }) {
 
   if (['under maintenance', 'maintenance'].includes(norm)) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B47B09] dark:text-[#F3C64F] whitespace-nowrap">
-        <Wrench className="w-3.5 h-3.5 shrink-0 text-[#D49A1A] dark:text-[#F3C64F]" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B8860B] dark:text-[#F9E2AF] whitespace-nowrap">
+        <Wrench className="w-3.5 h-3.5 shrink-0 text-[#D4AF37] dark:text-[#F9E2AF]" />
         <span>{value}</span>
       </span>
     );
@@ -39,8 +39,8 @@ export function StatusText({ value }: { value: string }) {
 
   if (['pending', 'on hold', 'low', 'due_soon', 'due soon'].includes(norm)) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B47B09] dark:text-[#F3C64F] whitespace-nowrap">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#D49A1A] dark:text-[#F3C64F]" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B8860B] dark:text-[#F9E2AF] whitespace-nowrap">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#D4AF37] dark:text-[#F9E2AF]" />
         <span>{value}</span>
       </span>
     );
@@ -48,15 +48,15 @@ export function StatusText({ value }: { value: string }) {
 
   if (['in progress', 'adjust'].includes(norm)) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 whitespace-nowrap">
-        <Clock className="w-3.5 h-3.5 shrink-0 text-[#D49A1A] dark:text-[#F3C64F]" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A4DA2] dark:text-blue-400 whitespace-nowrap">
+        <Clock className="w-3.5 h-3.5 shrink-0 text-[#D4AF37] dark:text-[#F9E2AF]" />
         <span>{value}</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6B84] dark:text-slate-400 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] dark:text-slate-400 whitespace-nowrap">
       <PauseCircle className="w-3.5 h-3.5 shrink-0" />
       <span>{value || '—'}</span>
     </span>

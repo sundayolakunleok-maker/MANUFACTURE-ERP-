@@ -7,27 +7,30 @@
     --font-body: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    /* Blue, White, Gold & Light Red Enterprise Palette */
-    --erp-blue-deep: #0F2D5C;
-    --erp-blue-mid: #193F7A;
-    --erp-blue-primary: #1D4ED8;
-    --erp-gold: #D49A1A;
-    --erp-gold-deep: #B47B09;
-    --erp-light-red: #F06262;
-    --erp-light-red-text: #D94848;
-    --erp-bg: #F6F8FC;
+    /* Niger Sanitary Website Palette: Royal Blue, Ice White, Gold, Cyan & Light Red */
+    --erp-blue-deep: #063A7A;
+    --erp-blue-mid: #0A4DA2;
+    --erp-blue-primary: #0A4DA2;
+    --erp-blue-hover: #1565C0;
+    --erp-cyan: #00B4D8;
+    --erp-gold: #D4AF37;
+    --erp-gold-deep: #B8860B;
+    --erp-gold-light: #F9E2AF;
+    --erp-light-red: #EF4444;
+    --erp-light-red-text: #DC2626;
+    --erp-bg: #F0F7FF;
     --erp-surface: #FFFFFF;
-    --erp-text-primary: #0F2442;
-    --erp-text-secondary: #5B6B84;
-    --erp-border: #DCE5F2;
+    --erp-text-primary: #0F172A;
+    --erp-text-secondary: #475569;
+    --erp-border: #E2E8F0;
   }
 
   .dark {
-    --erp-bg: #0A1526;
-    --erp-surface: #101F36;
+    --erp-bg: #07152B;
+    --erp-surface: #0D1E3A;
     --erp-text-primary: #F8FAFC;
-    --erp-text-secondary: #9DB0CE;
-    --erp-border: #1E3356;
+    --erp-text-secondary: #9DB4D4;
+    --erp-border: #1E3A5F;
   }
 
   html {
@@ -54,7 +57,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid rgba(29, 78, 216, 0.55);
+    outline: 2px solid rgba(10, 77, 162, 0.55);
     outline-offset: 2px;
   }
 }
@@ -69,12 +72,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(91, 107, 132, 0.35);
+  background: rgba(71, 85, 105, 0.35);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(29, 78, 216, 0.55);
+  background: rgba(10, 77, 162, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -94,7 +97,7 @@
   body,
   main {
     background: #ffffff !important;
-    color: #0F2442 !important;
+    color: #0F172A !important;
     padding: 0 !important;
     margin: 0 !important;
     max-width: 100% !important;

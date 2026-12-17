@@ -73,6 +73,18 @@ service cloud.firestore {
       return isActiveMember() && get(memberPath()).data.role in roles;
     }
 
+    function isSalesRole() {
+      return isAdmin() || memberRoleIn(['SalesOfficer', 'FinanceOfficer']);
+    }
+
+    function isFinanceRole() {
+      return isAdmin() || memberRoleIn(['FinanceOfficer']);
+    }
+
+    function isWarehouseRole() {
+      return isAdmin() || memberRoleIn(['WarehouseOfficer']);
+    }
+
     function isNonEmptyStr(val, maxLen) {
       return val is string && val.size() >= 1 && val.size() <= maxLen;
     }
@@ -103,7 +115,7 @@ service cloud.firestore {
         && isValidId(data.uid)
         && isNonEmptyStr(data.displayName, 120)
         && isOptStr(data, 'username', 60)
-        && data.role in ['Superadmin', 'Admin', 'Manager', 'Operator', 'QC', 'User']
+        && data.role in ['Superadmin', 'Admin', 'FinanceOfficer', 'WarehouseOfficer', 'SalesOfficer', 'Manager', 'Operator', 'QC', 'User']
         && isOptStr(data, 'department', 80)
         && data.status in ['Active', 'Suspended']
         && isNonEmptyStr(data.grantedBy, 128);
@@ -116,7 +128,7 @@ service cloud.firestore {
         && isValidId(data.uid)
         && isNonEmptyStr(data.displayName, 120)
         && isOptStr(data, 'username', 60)
-        && data.role in ['Superadmin', 'Admin', 'Manager', 'Operator', 'QC', 'User']
+        && data.role in ['Superadmin', 'Admin', 'FinanceOfficer', 'WarehouseOfficer', 'SalesOfficer', 'Manager', 'Operator', 'QC', 'User']
         && isOptStr(data, 'department', 80)
         && data.status in ['Active', 'Suspended'];
     }
@@ -138,7 +150,7 @@ service cloud.firestore {
         && isValidId(data.uid)
         && isNonEmptyStr(data.displayName, 120)
         && isNonEmptyStr(data.email, 200)
-        && data.requestedRole in ['Admin', 'Manager', 'Operator', 'QC', 'User']
+        && data.requestedRole in ['Admin', 'FinanceOfficer', 'WarehouseOfficer', 'SalesOfficer', 'Manager', 'Operator', 'QC', 'User']
         && isOptStr(data, 'department', 80)
         && isOptStr(data, 'note', 400)
         && data.status in ['Pending', 'Approved', 'Rejected'];
@@ -146,7 +158,7 @@ service cloud.firestore {
 
     function isValidCompany(data) {
       return data.keys().hasAll(['name', 'currency', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'address', 'city', 'state', 'country', 'postalCode', 'phone', 'currency', 'logoDataUrl', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'address', 'city', 'state', 'country', 'postalCode', 'phone', 'email', 'website', 'currency', 'logoDataUrl', 'allowBackorders', 'updatedBy', 'updatedAt'])
         && isNonEmptyStr(data.name, 160)
         && isOptStr(data, 'address', 300)
         && isOptStr(data, 'city', 100)
@@ -154,8 +166,11 @@ service cloud.firestore {
         && isOptStr(data, 'country', 100)
         && isOptStr(data, 'postalCode', 30)
         && isOptStr(data, 'phone', 40)
+        && isOptStr(data, 'email', 200)
+        && isOptStr(data, 'website', 200)
         && isNonEmptyStr(data.currency, 10)
         && isOptStr(data, 'logoDataUrl', 260000)
+        && (!('allowBackorders' in data) || data.allowBackorders is bool)
         && isNonEmptyStr(data.updatedBy, 128);
     }
 
@@ -209,7 +224,7 @@ service cloud.firestore {
         && data.transactionType in ['IN', 'OUT', 'ADJUST']
         && isNumRange(data.quantity, 0.0001, 100000000)
         && isNonEmptyStr(data.transactionDate, 20)
-        && data.referenceType in ['MANUAL', 'PURCHASE', 'PRODUCTION', 'ADJUSTMENT']
+        && data.referenceType in ['MANUAL', 'PURCHASE', 'PRODUCTION', 'ADJUSTMENT', 'SALE', 'REFUND']
         && isOptStr(data, 'referenceId', 128)
         && isOptStr(data, 'remark', 500);
     }
@@ -249,6 +264,15 @@ service cloud.firestore {
         && isOptStr(data, 'remark', 500);
     }
 
+    function isValidContactPrivate(data) {
+      return data.keys().hasAll(['ownerId', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'phone', 'address', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isOptStr(data, 'email', 200)
+        && isOptStr(data, 'phone', 40)
+        && isOptStr(data, 'address', 300);
+    }
+
     function isValidSupplier(data) {
       return data.keys().hasAll(['workspaceId', 'ownerId', 'supplierName', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['workspaceId', 'ownerId', 'supplierName', 'company', 'productsSupplied', 'paymentTerms', 'createdAt', 'updatedAt'])
@@ -258,15 +282,6 @@ service cloud.firestore {
         && isOptStr(data, 'company', 140)
         && isOptStr(data, 'productsSupplied', 200)
         && isOptStr(data, 'paymentTerms', 80);
-    }
-
-    function isValidContactPrivate(data) {
-      return data.keys().hasAll(['ownerId', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'email', 'phone', 'address', 'updatedAt'])
-        && isValidId(data.ownerId)
-        && isOptStr(data, 'email', 200)
-        && isOptStr(data, 'phone', 40)
-        && isOptStr(data, 'address', 300);
     }
 
     function isValidPurchase(data) {
@@ -289,7 +304,7 @@ service cloud.firestore {
 
     function isValidExpense(data) {
       return data.keys().hasAll(['workspaceId', 'ownerId', 'category', 'amount', 'date', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['workspaceId', 'ownerId', 'category', 'amount', 'date', 'description', 'paymentMethod', 'vendor', 'approvedBy', 'status', 'department', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'category', 'amount', 'date', 'description', 'paymentMethod', 'vendor', 'approvedBy', 'status', 'department', 'workflowStatus', 'businessReason', 'supportingRef', 'submittedByUid', 'submittedByName', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'executedRef', 'executedDate', 'createdAt', 'updatedAt'])
         && data.workspaceId == 'main'
         && isValidId(data.ownerId)
         && isNonEmptyStr(data.category, 80)
@@ -300,7 +315,17 @@ service cloud.firestore {
         && isOptStr(data, 'vendor', 140)
         && isOptStr(data, 'approvedBy', 120)
         && data.status in ['Pending', 'Approved', 'Rejected', 'Paid']
-        && isOptStr(data, 'department', 80);
+        && isOptStr(data, 'department', 80)
+        && isOptStr(data, 'workflowStatus', 40)
+        && isOptStr(data, 'businessReason', 400)
+        && isOptStr(data, 'supportingRef', 160)
+        && isOptStr(data, 'submittedByUid', 128)
+        && isOptStr(data, 'submittedByName', 120)
+        && isOptStr(data, 'reviewedByUid', 128)
+        && isOptStr(data, 'reviewedByName', 120)
+        && isOptStr(data, 'reviewComment', 400)
+        && isOptStr(data, 'executedRef', 120)
+        && isOptStr(data, 'executedDate', 20);
     }
 
     function isValidQC(data) {
@@ -358,10 +383,335 @@ service cloud.firestore {
         && isValidId(data.actorUid)
         && data.actorUid == request.auth.uid
         && isNonEmptyStr(data.actorName, 120)
-        && data.action in ['CREATE', 'UPDATE', 'DELETE', 'STOCK_IN', 'STOCK_OUT', 'SEED', 'BACKUP', 'ROLE_CHANGE']
+        && data.action in ['CREATE', 'UPDATE', 'DELETE', 'STOCK_IN', 'STOCK_OUT', 'SEED', 'BACKUP', 'ROLE_CHANGE', 'APPROVE', 'REJECT', 'RETURN', 'EXECUTE', 'REVERSAL']
         && isNonEmptyStr(data.entityType, 60)
         && isOptStr(data, 'entityId', 128)
         && isNonEmptyStr(data.summary, 400);
+    }
+
+    // ─── Customer, Sales, Finance & Approval Validation Blueprints ──────────
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'customerCode', 'name', 'dateRegistered', 'creditLimit', 'openingBalance', 'totalPurchases', 'totalPaid', 'outstandingBalance', 'orderCount', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'customerCode', 'name', 'category', 'dateRegistered', 'creditLimit', 'openingBalance', 'totalPurchases', 'totalPaid', 'outstandingBalance', 'orderCount', 'lastPurchaseDate', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.customerCode, 60)
+        && isNonEmptyStr(data.name, 160)
+        && isOptStr(data, 'category', 80)
+        && isNonEmptyStr(data.dateRegistered, 20)
+        && isNumRange(data.creditLimit, 0, 100000000000)
+        && isNumRange(data.openingBalance, 0, 100000000000)
+        && isNumRange(data.totalPurchases, 0, 100000000000)
+        && isNumRange(data.totalPaid, 0, 100000000000)
+        && isNumRange(data.outstandingBalance, -100000000000, 100000000000)
+        && isNumRange(data.orderCount, 0, 10000000)
+        && isOptStr(data, 'lastPurchaseDate', 20)
+        && data.status in ['Active', 'Inactive', 'Suspended']
+        && isOptStr(data, 'notes', 500);
+    }
+
+    function isValidSalesOrder(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'invoiceNo', 'customerId', 'customerCode', 'customerName', 'saleDate', 'transactionType', 'totalQuantity', 'subtotal', 'discountTotal', 'taxRate', 'taxTotal', 'grandTotal', 'amountPaid', 'pendingPaymentAmount', 'outstandingAmount', 'paymentStatus', 'releaseStatus', 'creditExceptionRequired', 'creditExceptionApproved', 'processedByUid', 'processedByName', 'idempotencyKey', 'items', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'invoiceNo', 'receiptNo', 'customerId', 'customerCode', 'customerName', 'saleDate', 'dueDate', 'transactionType', 'paymentMethod', 'totalQuantity', 'subtotal', 'discountTotal', 'taxRate', 'taxTotal', 'grandTotal', 'amountPaid', 'pendingPaymentAmount', 'outstandingAmount', 'paymentStatus', 'releaseStatus', 'creditExceptionRequired', 'creditExceptionApproved', 'processedByUid', 'processedByName', 'notes', 'idempotencyKey', 'items', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.invoiceNo, 60)
+        && isOptStr(data, 'receiptNo', 60)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerCode, 60)
+        && isNonEmptyStr(data.customerName, 160)
+        && isNonEmptyStr(data.saleDate, 20)
+        && isOptStr(data, 'dueDate', 20)
+        && data.transactionType in ['Full Payment', 'Part Payment', 'Credit Sale']
+        && isOptStr(data, 'paymentMethod', 60)
+        && isNumRange(data.totalQuantity, 0.0001, 100000000)
+        && isNumRange(data.subtotal, 0, 100000000000)
+        && isNumRange(data.discountTotal, 0, 100000000000)
+        && isNumRange(data.taxRate, 0, 100)
+        && isNumRange(data.taxTotal, 0, 100000000000)
+        && isNumRange(data.grandTotal, 0, 100000000000)
+        && isNumRange(data.amountPaid, 0, 100000000000)
+        && isNumRange(data.pendingPaymentAmount, 0, 100000000000)
+        && isNumRange(data.outstandingAmount, 0, 100000000000)
+        && data.amountPaid <= data.grandTotal + 0.02
+        && (data.grandTotal - data.amountPaid - data.outstandingAmount) >= -0.05
+        && (data.grandTotal - data.amountPaid - data.outstandingAmount) <= 0.05
+        && data.paymentStatus in ['Paid', 'Partially Paid', 'Unpaid', 'Overdue', 'Refunded', 'Reversed']
+        && data.releaseStatus in ['Not Requested', 'Pending Approval', 'Approved', 'Rejected', 'Released']
+        && data.creditExceptionRequired is bool
+        && data.creditExceptionApproved is bool
+        && isValidId(data.processedByUid)
+        && isNonEmptyStr(data.processedByName, 120)
+        && isOptStr(data, 'notes', 500)
+        && isNonEmptyStr(data.idempotencyKey, 128)
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50;
+    }
+
+    function isValidSaleItem(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'saleId', 'invoiceNo', 'customerId', 'saleDate', 'itemId', 'sku', 'itemName', 'unit', 'quantity', 'unitPrice', 'discountAmount', 'lineTotal', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'saleId', 'invoiceNo', 'customerId', 'saleDate', 'itemId', 'sku', 'itemName', 'unit', 'quantity', 'unitPrice', 'discountAmount', 'lineTotal', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isValidId(data.saleId)
+        && isNonEmptyStr(data.invoiceNo, 60)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.saleDate, 20)
+        && isValidId(data.itemId)
+        && isNonEmptyStr(data.sku, 60)
+        && isNonEmptyStr(data.itemName, 140)
+        && isNonEmptyStr(data.unit, 40)
+        && isNumRange(data.quantity, 0.0001, 100000000)
+        && isNumRange(data.unitPrice, 0, 1000000000)
+        && isNumRange(data.discountAmount, 0, 100000000000)
+        && isNumRange(data.lineTotal, 0, 100000000000);
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'invoiceNo', 'saleId', 'customerId', 'customerCode', 'customerName', 'issueDate', 'grandTotal', 'amountPaid', 'balanceDue', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'invoiceNo', 'saleId', 'customerId', 'customerCode', 'customerName', 'issueDate', 'dueDate', 'grandTotal', 'amountPaid', 'balanceDue', 'status', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.invoiceNo, 60)
+        && isValidId(data.saleId)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerCode, 60)
+        && isNonEmptyStr(data.customerName, 160)
+        && isNonEmptyStr(data.issueDate, 20)
+        && isOptStr(data, 'dueDate', 20)
+        && isNumRange(data.grandTotal, 0, 100000000000)
+        && isNumRange(data.amountPaid, 0, 100000000000)
+        && isNumRange(data.balanceDue, 0, 100000000000)
+        && (data.grandTotal - data.amountPaid - data.balanceDue) >= -0.05
+        && (data.grandTotal - data.amountPaid - data.balanceDue) <= 0.05
+        && data.status in ['Paid', 'Partially Paid', 'Unpaid', 'Overdue', 'Refunded', 'Reversed'];
+    }
+
+    function isValidCustomerPayment(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'paymentRef', 'customerId', 'customerCode', 'customerName', 'amount', 'paymentMethod', 'paymentDate', 'status', 'submittedByUid', 'submittedByName', 'idempotencyKey', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'paymentRef', 'customerId', 'customerCode', 'customerName', 'saleId', 'invoiceNo', 'amount', 'paymentMethod', 'paymentDate', 'bankReference', 'evidenceNote', 'notes', 'status', 'submittedByUid', 'submittedByName', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'receiptId', 'receiptNo', 'idempotencyKey', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.paymentRef, 60)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerCode, 60)
+        && isNonEmptyStr(data.customerName, 160)
+        && isOptStr(data, 'saleId', 128)
+        && isOptStr(data, 'invoiceNo', 60)
+        && isNumRange(data.amount, 0.01, 100000000000)
+        && data.paymentMethod in ['Cash', 'Bank Transfer', 'POS', 'Mobile Payment', 'Other']
+        && isNonEmptyStr(data.paymentDate, 20)
+        && isOptStr(data, 'bankReference', 120)
+        && isOptStr(data, 'evidenceNote', 400)
+        && isOptStr(data, 'notes', 400)
+        && data.status in ['Draft', 'Submitted', 'Pending Approval', 'Returned for Correction', 'Approved', 'Rejected', 'Processing', 'Completed', 'Cancelled']
+        && isValidId(data.submittedByUid)
+        && isNonEmptyStr(data.submittedByName, 120)
+        && isOptStr(data, 'reviewedByUid', 128)
+        && isOptStr(data, 'reviewedByName', 120)
+        && isOptStr(data, 'reviewComment', 400)
+        && isOptStr(data, 'receiptId', 128)
+        && isOptStr(data, 'receiptNo', 60)
+        && isNonEmptyStr(data.idempotencyKey, 128);
+    }
+
+    function isValidReceiptRecord(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'receiptNo', 'documentKind', 'customerId', 'customerCode', 'customerName', 'transactionDateTime', 'processedByName', 'subtotal', 'discountTotal', 'taxTotal', 'grandTotal', 'amountPaid', 'previousBalance', 'remainingBalance', 'paymentStatus', 'items', 'reprintCount', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'receiptNo', 'invoiceNo', 'documentKind', 'saleId', 'paymentId', 'customerId', 'customerCode', 'customerName', 'customerPhone', 'customerEmail', 'customerAddress', 'transactionDateTime', 'paymentMethod', 'processedByName', 'subtotal', 'discountTotal', 'taxTotal', 'grandTotal', 'amountPaid', 'previousBalance', 'remainingBalance', 'paymentStatus', 'items', 'reprintCount', 'notes', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.receiptNo, 60)
+        && isOptStr(data, 'invoiceNo', 60)
+        && data.documentKind in ['INVOICE', 'SALES_RECEIPT', 'PAYMENT_RECEIPT']
+        && isOptStr(data, 'saleId', 128)
+        && isOptStr(data, 'paymentId', 128)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerCode, 60)
+        && isNonEmptyStr(data.customerName, 160)
+        && isOptStr(data, 'customerPhone', 40)
+        && isOptStr(data, 'customerEmail', 200)
+        && isOptStr(data, 'customerAddress', 300)
+        && isNonEmptyStr(data.transactionDateTime, 40)
+        && isOptStr(data, 'paymentMethod', 60)
+        && isNonEmptyStr(data.processedByName, 120)
+        && isNumRange(data.subtotal, 0, 100000000000)
+        && isNumRange(data.discountTotal, 0, 100000000000)
+        && isNumRange(data.taxTotal, 0, 100000000000)
+        && isNumRange(data.grandTotal, 0, 100000000000)
+        && isNumRange(data.amountPaid, 0, 100000000000)
+        && isNumRange(data.previousBalance, -100000000000, 100000000000)
+        && isNumRange(data.remainingBalance, -100000000000, 100000000000)
+        && data.paymentStatus in ['Paid', 'Partially Paid', 'Unpaid', 'Overdue', 'Refunded', 'Reversed']
+        && data.items is list
+        && data.items.size() <= 50
+        && isNumRange(data.reprintCount, 0, 100000)
+        && isOptStr(data, 'notes', 500);
+    }
+
+    function isValidCustomerLedger(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'customerId', 'customerName', 'entryDate', 'entryType', 'description', 'referenceType', 'debit', 'credit', 'balanceAfter', 'actorUid', 'actorName', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'customerId', 'customerName', 'entryDate', 'entryType', 'description', 'referenceType', 'referenceId', 'referenceNo', 'debit', 'credit', 'balanceAfter', 'actorUid', 'actorName', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerName, 160)
+        && isNonEmptyStr(data.entryDate, 20)
+        && data.entryType in ['OPENING', 'SALE', 'PAYMENT', 'REFUND', 'REVERSAL', 'ADJUSTMENT']
+        && isNonEmptyStr(data.description, 300)
+        && isNonEmptyStr(data.referenceType, 40)
+        && isOptStr(data, 'referenceId', 128)
+        && isOptStr(data, 'referenceNo', 60)
+        && isNumRange(data.debit, 0, 100000000000)
+        && isNumRange(data.credit, 0, 100000000000)
+        && isNumRange(data.balanceAfter, -100000000000, 100000000000)
+        && isValidId(data.actorUid)
+        && isNonEmptyStr(data.actorName, 120);
+    }
+
+    function isValidGoodsRelease(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'releaseNo', 'saleId', 'invoiceNo', 'customerId', 'customerCode', 'customerName', 'items', 'totalOrderValue', 'amountPaid', 'outstandingBalance', 'reason', 'requestedReleaseDate', 'creditExceptionRequested', 'creditExceptionApproved', 'status', 'stockDeducted', 'submittedByUid', 'submittedByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'releaseNo', 'saleId', 'invoiceNo', 'customerId', 'customerCode', 'customerName', 'items', 'totalOrderValue', 'amountPaid', 'outstandingBalance', 'reason', 'requestedReleaseDate', 'creditExceptionRequested', 'creditExceptionApproved', 'status', 'stockDeducted', 'submittedByUid', 'submittedByName', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'dispatchedByUid', 'dispatchedByName', 'dispatchedAtIso', 'dispatchNotes', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.releaseNo, 60)
+        && isValidId(data.saleId)
+        && isNonEmptyStr(data.invoiceNo, 60)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerCode, 60)
+        && isNonEmptyStr(data.customerName, 160)
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && isNumRange(data.totalOrderValue, 0, 100000000000)
+        && isNumRange(data.amountPaid, 0, 100000000000)
+        && isNumRange(data.outstandingBalance, -100000000000, 100000000000)
+        && isNonEmptyStr(data.reason, 400)
+        && isNonEmptyStr(data.requestedReleaseDate, 20)
+        && data.creditExceptionRequested is bool
+        && data.creditExceptionApproved is bool
+        && data.status in ['Draft', 'Submitted', 'Pending Approval', 'Returned for Correction', 'Approved', 'Rejected', 'Processing', 'Completed', 'Cancelled']
+        && data.stockDeducted is bool
+        && isValidId(data.submittedByUid)
+        && isNonEmptyStr(data.submittedByName, 120)
+        && isOptStr(data, 'reviewedByUid', 128)
+        && isOptStr(data, 'reviewedByName', 120)
+        && isOptStr(data, 'reviewComment', 400)
+        && isOptStr(data, 'dispatchedByUid', 128)
+        && isOptStr(data, 'dispatchedByName', 120)
+        && isOptStr(data, 'dispatchedAtIso', 40)
+        && isOptStr(data, 'dispatchNotes', 400);
+    }
+
+    function isValidOutgoingPayment(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'requestNo', 'beneficiaryName', 'paymentCategory', 'paymentPurpose', 'relatedRefType', 'amount', 'paymentMethod', 'requestedDate', 'status', 'submittedByUid', 'submittedByName', 'idempotencyKey', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'requestNo', 'beneficiaryName', 'beneficiaryAccount', 'paymentCategory', 'paymentPurpose', 'relatedRefType', 'relatedRefId', 'relatedRefNo', 'amount', 'paymentMethod', 'requestedDate', 'supportingRef', 'department', 'status', 'submittedByUid', 'submittedByName', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'executedRef', 'executedDate', 'executedByUid', 'executedByName', 'executionNotes', 'idempotencyKey', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.requestNo, 60)
+        && isNonEmptyStr(data.beneficiaryName, 160)
+        && isOptStr(data, 'beneficiaryAccount', 160)
+        && data.paymentCategory in ['Supplier', 'Contractor', 'Staff', 'Operational', 'Refund', 'Other']
+        && isNonEmptyStr(data.paymentPurpose, 400)
+        && data.relatedRefType in ['PURCHASE', 'EXPENSE', 'REFUND', 'GENERAL']
+        && isOptStr(data, 'relatedRefId', 128)
+        && isOptStr(data, 'relatedRefNo', 60)
+        && isNumRange(data.amount, 0.01, 100000000000)
+        && data.paymentMethod in ['Bank Transfer', 'Cash', 'Cheque', 'POS', 'Other']
+        && isNonEmptyStr(data.requestedDate, 20)
+        && isOptStr(data, 'supportingRef', 160)
+        && isOptStr(data, 'department', 80)
+        && data.status in ['Draft', 'Submitted', 'Pending Approval', 'Returned for Correction', 'Approved', 'Rejected', 'Processing', 'Completed', 'Cancelled']
+        && isValidId(data.submittedByUid)
+        && isNonEmptyStr(data.submittedByName, 120)
+        && isOptStr(data, 'reviewedByUid', 128)
+        && isOptStr(data, 'reviewedByName', 120)
+        && isOptStr(data, 'reviewComment', 400)
+        && isOptStr(data, 'executedRef', 120)
+        && isOptStr(data, 'executedDate', 20)
+        && isOptStr(data, 'executedByUid', 128)
+        && isOptStr(data, 'executedByName', 120)
+        && isOptStr(data, 'executionNotes', 400)
+        && isNonEmptyStr(data.idempotencyKey, 128);
+    }
+
+    function isValidPurchaseRequest(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'requestNo', 'supplierName', 'itemId', 'itemName', 'quantity', 'currentStockLevel', 'unitCost', 'totalCost', 'reasonForPurchase', 'status', 'submittedByUid', 'submittedByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'requestNo', 'supplierId', 'supplierName', 'itemId', 'sku', 'itemName', 'quantity', 'currentStockLevel', 'unitCost', 'totalCost', 'deliveryTerms', 'expectedDeliveryDate', 'reasonForPurchase', 'supportingQuoteRef', 'department', 'status', 'convertedPoId', 'convertedPoNumber', 'submittedByUid', 'submittedByName', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.requestNo, 60)
+        && isOptStr(data, 'supplierId', 128)
+        && isNonEmptyStr(data.supplierName, 140)
+        && isValidId(data.itemId)
+        && isOptStr(data, 'sku', 60)
+        && isNonEmptyStr(data.itemName, 140)
+        && isNumRange(data.quantity, 0.0001, 100000000)
+        && isNumRange(data.currentStockLevel, -100000000, 100000000)
+        && isNumRange(data.unitCost, 0, 1000000000)
+        && isNumRange(data.totalCost, 0, 100000000000)
+        && isOptStr(data, 'deliveryTerms', 160)
+        && isOptStr(data, 'expectedDeliveryDate', 20)
+        && isNonEmptyStr(data.reasonForPurchase, 400)
+        && isOptStr(data, 'supportingQuoteRef', 160)
+        && isOptStr(data, 'department', 80)
+        && data.status in ['Draft', 'Submitted', 'Pending Approval', 'Returned for Correction', 'Approved', 'Rejected', 'Processing', 'Completed', 'Cancelled']
+        && isOptStr(data, 'convertedPoId', 128)
+        && isOptStr(data, 'convertedPoNumber', 60)
+        && isValidId(data.submittedByUid)
+        && isNonEmptyStr(data.submittedByName, 120)
+        && isOptStr(data, 'reviewedByUid', 128)
+        && isOptStr(data, 'reviewedByName', 120)
+        && isOptStr(data, 'reviewComment', 400);
+    }
+
+    function isValidRefundRequest(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerId', 'refundNo', 'saleId', 'invoiceNo', 'customerId', 'customerName', 'refundType', 'amount', 'restoreStock', 'reason', 'status', 'submittedByUid', 'submittedByName', 'stockRestored', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerId', 'refundNo', 'saleId', 'invoiceNo', 'customerId', 'customerName', 'refundType', 'amount', 'restoreStock', 'reason', 'status', 'submittedByUid', 'submittedByName', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'stockRestored', 'createdAt', 'updatedAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.refundNo, 60)
+        && isValidId(data.saleId)
+        && isNonEmptyStr(data.invoiceNo, 60)
+        && isValidId(data.customerId)
+        && isNonEmptyStr(data.customerName, 160)
+        && data.refundType in ['REFUND', 'REVERSAL']
+        && isNumRange(data.amount, 0.01, 100000000000)
+        && data.restoreStock is bool
+        && isNonEmptyStr(data.reason, 400)
+        && data.status in ['Draft', 'Submitted', 'Pending Approval', 'Returned for Correction', 'Approved', 'Rejected', 'Processing', 'Completed', 'Cancelled']
+        && isValidId(data.submittedByUid)
+        && isNonEmptyStr(data.submittedByName, 120)
+        && isOptStr(data, 'reviewedByUid', 128)
+        && isOptStr(data, 'reviewedByName', 120)
+        && isOptStr(data, 'reviewComment', 400)
+        && data.stockRestored is bool;
+    }
+
+    function isValidApprovalAuditLog(data) {
+      return data.keys().hasAll(['workspaceId', 'actorUid', 'actorName', 'actorRole', 'action', 'requestType', 'requestId', 'requestRef', 'amount', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'actorUid', 'actorName', 'actorRole', 'action', 'requestType', 'requestId', 'requestRef', 'amount', 'comment', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.actorUid)
+        && data.actorUid == request.auth.uid
+        && isNonEmptyStr(data.actorName, 120)
+        && isNonEmptyStr(data.actorRole, 60)
+        && data.action in ['SUBMIT', 'APPROVE', 'REJECT', 'RETURN', 'EXECUTE', 'DISPATCH', 'RESUBMIT', 'REVERSAL']
+        && data.requestType in ['GOODS_RELEASE', 'INCOMING_PAYMENT', 'OUTGOING_PAYMENT', 'EXPENSE', 'PURCHASE_REQUEST', 'REFUND', 'SALE']
+        && isValidId(data.requestId)
+        && isNonEmptyStr(data.requestRef, 60)
+        && isNumRange(data.amount, 0, 100000000000)
+        && isOptStr(data, 'comment', 400);
+    }
+
+    function isValidIdempotencyKey(data) {
+      return data.keys().hasAll(['workspaceId', 'actorUid', 'action', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'actorUid', 'action', 'createdAt'])
+        && data.workspaceId == 'main'
+        && isValidId(data.actorUid)
+        && data.actorUid == request.auth.uid
+        && isNonEmptyStr(data.action, 60);
     }
 
     // ─── Collection Rules ───────────────────────────────────────────────────
@@ -487,7 +837,7 @@ service cloud.firestore {
         && isValidCompany(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'city', 'state', 'country', 'postalCode', 'phone', 'currency', 'logoDataUrl', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'city', 'state', 'country', 'postalCode', 'phone', 'email', 'website', 'currency', 'logoDataUrl', 'allowBackorders', 'updatedBy', 'updatedAt']);
       allow delete: if false;
     }
 
@@ -530,13 +880,13 @@ service cloud.firestore {
       allow get: if isValidId(itemId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(itemId)
-        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator', 'WarehouseOfficer']))
         && isValidItem(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(itemId)
-        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator', 'WarehouseOfficer']))
         && isValidItem(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -550,11 +900,12 @@ service cloud.firestore {
       allow get: if isValidId(txId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(txId)
-        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator', 'WarehouseOfficer']))
         && isValidInventoryTx(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
-        && existsAfter(/databases/$(database)/documents/items/$(incoming().itemId));
+        && existsAfter(/databases/$(database)/documents/items/$(incoming().itemId))
+        && (!(incoming().referenceType in ['SALE', 'REFUND']) || isSuperadmin() || memberRoleIn(['WarehouseOfficer']));
       allow update: if false;
       allow delete: if isValidId(txId) && isAdmin();
     }
@@ -668,13 +1019,13 @@ service cloud.firestore {
       allow get: if isValidId(purchaseId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(purchaseId)
-        && (isAdmin() || memberRoleIn(['Manager']))
+        && (isAdmin() || memberRoleIn(['Manager', 'FinanceOfficer']))
         && isValidPurchase(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(purchaseId)
-        && (isAdmin() || memberRoleIn(['Manager']))
+        && (isAdmin() || memberRoleIn(['Manager', 'WarehouseOfficer', 'FinanceOfficer']))
         && isValidPurchase(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -694,25 +1045,32 @@ service cloud.firestore {
       allow get: if isValidId(expenseId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(expenseId)
-        && (isAdmin() || memberRoleIn(['Manager']))
+        && (isAdmin() || memberRoleIn(['Manager', 'FinanceOfficer']))
         && isValidExpense(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (isSuperadmin() || incoming().status == 'Pending');
       allow update: if isValidId(expenseId)
-        && (isAdmin() || memberRoleIn(['Manager']))
+        && (isAdmin() || memberRoleIn(['Manager', 'FinanceOfficer']))
         && isValidExpense(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin()
+          isSuperadmin()
           || (
-            !(existing().status in ['Paid', 'Rejected'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'amount', 'date', 'description', 'paymentMethod', 'vendor', 'approvedBy', 'status', 'department', 'updatedAt'])
+            existing().status == 'Approved'
+            && incoming().status == 'Paid'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'workflowStatus', 'paymentMethod', 'executedRef', 'executedDate', 'updatedAt'])
+          )
+          || (
+            existing().status == 'Pending'
+            && incoming().status == 'Pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'amount', 'date', 'description', 'paymentMethod', 'vendor', 'department', 'workflowStatus', 'businessReason', 'supportingRef', 'updatedAt'])
           )
         );
-      allow delete: if isValidId(expenseId) && isAdmin();
+      allow delete: if isValidId(expenseId) && isSuperadmin();
     }
 
     match /quality_control/{qcId} {
@@ -772,10 +1130,367 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow get: if isValidId(logId) && isAdmin();
-      allow list: if isAdmin();
+      allow list: if isAdmin() && resource.data.workspaceId == 'main';
       allow create: if isValidId(logId)
         && isMember()
         && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ─── Customer, Sales, Receipts & Approval Workflow Collections ──────────
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (isSalesRole() || isWarehouseRole() || memberRoleIn(['Manager']));
+      allow list: if (isSalesRole() || isWarehouseRole() || memberRoleIn(['Manager'])) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(customerId)
+        && isSalesRole()
+        && isValidCustomer(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().totalPurchases == 0
+        && incoming().totalPaid == 0
+        && incoming().outstandingBalance == incoming().openingBalance;
+      allow update: if isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().openingBalance == existing().openingBalance
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperadmin() && incoming().diff(existing()).affectedKeys().hasOnly(['customerCode', 'name', 'category', 'creditLimit', 'totalPurchases', 'totalPaid', 'outstandingBalance', 'orderCount', 'lastPurchaseDate', 'status', 'notes', 'updatedAt']))
+          || (isSalesRole() && incoming().diff(existing()).affectedKeys().hasOnly(['customerCode', 'name', 'category', 'creditLimit', 'status', 'notes', 'updatedAt']))
+          || (isSalesRole() && incoming().diff(existing()).affectedKeys().hasOnly(['totalPurchases', 'outstandingBalance', 'orderCount', 'lastPurchaseDate', 'updatedAt']) && incoming().outstandingBalance >= existing().outstandingBalance)
+        );
+      allow delete: if isValidId(customerId) && isSuperadmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(customerId) && isValidId(docId) && isSalesRole();
+        allow list: if isValidId(customerId) && isSalesRole();
+        allow create: if isValidId(customerId)
+          && isValidId(docId)
+          && isSalesRole()
+          && isValidContactPrivate(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/customers/$(customerId));
+        allow update: if isValidId(customerId)
+          && isValidId(docId)
+          && isSalesRole()
+          && isValidContactPrivate(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'address', 'updatedAt']);
+        allow delete: if isValidId(customerId) && isValidId(docId) && isSuperadmin();
+      }
+    }
+
+    match /sales_orders/{saleId} {
+      allow get: if isValidId(saleId) && (isSalesRole() || isWarehouseRole());
+      allow list: if (isSalesRole() || isWarehouseRole()) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(saleId)
+        && isSalesRole()
+        && isValidSalesOrder(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().processedByUid == request.auth.uid
+        && incoming().amountPaid == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/customers/$(incoming().customerId));
+      allow update: if isValidId(saleId)
+        && isValidSalesOrder(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().customerId == existing().customerId
+        && incoming().grandTotal == existing().grandTotal
+        && incoming().idempotencyKey == existing().idempotencyKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperadmin() && incoming().diff(existing()).affectedKeys().hasOnly(['receiptNo', 'amountPaid', 'pendingPaymentAmount', 'outstandingAmount', 'paymentStatus', 'releaseStatus', 'creditExceptionApproved', 'updatedAt']))
+          || (isSalesRole() && incoming().diff(existing()).affectedKeys().hasOnly(['pendingPaymentAmount', 'updatedAt']))
+          || (isSalesRole() && existing().releaseStatus in ['Not Requested', 'Rejected'] && incoming().releaseStatus == 'Pending Approval' && incoming().diff(existing()).affectedKeys().hasOnly(['releaseStatus', 'updatedAt']))
+          || (isWarehouseRole() && existing().releaseStatus == 'Approved' && incoming().releaseStatus == 'Released' && incoming().diff(existing()).affectedKeys().hasOnly(['releaseStatus', 'updatedAt']))
+        );
+      allow delete: if isValidId(saleId) && isSuperadmin();
+    }
+
+    match /sale_items/{lineId} {
+      allow get: if isValidId(lineId) && (isSalesRole() || isWarehouseRole());
+      allow list: if (isSalesRole() || isWarehouseRole()) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(lineId)
+        && isSalesRole()
+        && isValidSaleItem(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/sales_orders/$(incoming().saleId));
+      allow update: if false;
+      allow delete: if isValidId(lineId) && isSuperadmin();
+    }
+
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && (isSalesRole() || isWarehouseRole());
+      allow list: if (isSalesRole() || isWarehouseRole()) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(invoiceId)
+        && isSalesRole()
+        && isValidInvoice(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().amountPaid == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/sales_orders/$(incoming().saleId));
+      allow update: if isValidId(invoiceId)
+        && isSuperadmin()
+        && isValidInvoice(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().saleId == existing().saleId
+        && incoming().grandTotal == existing().grandTotal
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaid', 'balanceDue', 'status', 'updatedAt']);
+      allow delete: if isValidId(invoiceId) && isSuperadmin();
+    }
+
+    match /customer_payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSalesRole();
+      allow list: if isSalesRole() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(paymentId)
+        && isSalesRole()
+        && isValidCustomerPayment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().status == 'Pending Approval'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/customers/$(incoming().customerId));
+      allow update: if isValidId(paymentId)
+        && isValidCustomerPayment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().customerId == existing().customerId
+        && incoming().amount == existing().amount
+        && incoming().idempotencyKey == existing().idempotencyKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isSuperadmin()
+            && existing().status in ['Pending Approval', 'Submitted', 'Returned for Correction']
+            && incoming().status in ['Approved', 'Rejected', 'Returned for Correction']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'receiptId', 'receiptNo', 'updatedAt'])
+          )
+          || (
+            isSalesRole()
+            && existing().status == 'Returned for Correction'
+            && incoming().status == 'Pending Approval'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentMethod', 'paymentDate', 'bankReference', 'evidenceNote', 'notes', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(paymentId) && isSuperadmin() && existing().status != 'Approved';
+    }
+
+    match /receipts/{receiptId} {
+      allow get: if isValidId(receiptId) && isSalesRole();
+      allow list: if isSalesRole() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(receiptId)
+        && isSalesRole()
+        && isValidReceiptRecord(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && (incoming().documentKind == 'INVOICE' || isSuperadmin());
+      allow update: if isValidId(receiptId)
+        && isSalesRole()
+        && isValidReceiptRecord(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reprintCount'])
+        && incoming().reprintCount == existing().reprintCount + 1;
+      allow delete: if false;
+    }
+
+    match /customer_ledger/{txId} {
+      allow get: if isValidId(txId) && isSalesRole();
+      allow list: if isSalesRole() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(txId)
+        && isSalesRole()
+        && isValidCustomerLedger(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (incoming().entryType in ['OPENING', 'SALE'] || isSuperadmin());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /goods_releases/{releaseId} {
+      allow get: if isValidId(releaseId) && (isSalesRole() || isWarehouseRole());
+      allow list: if (isSalesRole() || isWarehouseRole()) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(releaseId)
+        && isSalesRole()
+        && isValidGoodsRelease(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().status == 'Pending Approval'
+        && incoming().stockDeducted == false
+        && incoming().creditExceptionApproved == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/sales_orders/$(incoming().saleId));
+      allow update: if isValidId(releaseId)
+        && isValidGoodsRelease(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().saleId == existing().saleId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isSuperadmin()
+            && existing().status in ['Pending Approval', 'Submitted', 'Returned for Correction']
+            && incoming().status in ['Approved', 'Rejected', 'Returned for Correction']
+            && incoming().stockDeducted == existing().stockDeducted
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'creditExceptionApproved', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'updatedAt'])
+          )
+          || (
+            isWarehouseRole()
+            && existing().status == 'Approved'
+            && existing().stockDeducted == false
+            && incoming().status == 'Completed'
+            && incoming().stockDeducted == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stockDeducted', 'dispatchedByUid', 'dispatchedByName', 'dispatchedAtIso', 'dispatchNotes', 'updatedAt'])
+          )
+          || (
+            isSalesRole()
+            && existing().status == 'Returned for Correction'
+            && incoming().status == 'Pending Approval'
+            && incoming().stockDeducted == false
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'requestedReleaseDate', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(releaseId) && isSuperadmin() && existing().stockDeducted == false;
+    }
+
+    match /outgoing_payments/{payReqId} {
+      allow get: if isValidId(payReqId) && isFinanceRole();
+      allow list: if isFinanceRole() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(payReqId)
+        && isFinanceRole()
+        && isValidOutgoingPayment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().status == 'Pending Approval'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(payReqId)
+        && isValidOutgoingPayment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().amount == existing().amount
+        && incoming().idempotencyKey == existing().idempotencyKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isSuperadmin()
+            && existing().status in ['Pending Approval', 'Submitted', 'Returned for Correction']
+            && incoming().status in ['Approved', 'Rejected', 'Returned for Correction']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'updatedAt'])
+          )
+          || (
+            isFinanceRole()
+            && existing().status in ['Approved', 'Processing']
+            && incoming().status in ['Processing', 'Completed']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'executedRef', 'executedDate', 'executedByUid', 'executedByName', 'executionNotes', 'updatedAt'])
+          )
+          || (
+            isFinanceRole()
+            && existing().status == 'Returned for Correction'
+            && incoming().status == 'Pending Approval'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['beneficiaryName', 'beneficiaryAccount', 'paymentCategory', 'paymentPurpose', 'paymentMethod', 'requestedDate', 'supportingRef', 'department', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(payReqId) && isSuperadmin() && existing().status != 'Completed';
+    }
+
+    match /purchase_requests/{prId} {
+      allow get: if isValidId(prId) && (isFinanceRole() || isWarehouseRole() || memberRoleIn(['Manager']));
+      allow list: if (isFinanceRole() || isWarehouseRole() || memberRoleIn(['Manager'])) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(prId)
+        && (isFinanceRole() || isWarehouseRole() || memberRoleIn(['Manager']))
+        && isValidPurchaseRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().status == 'Pending Approval'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(prId)
+        && isValidPurchaseRequest(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isSuperadmin()
+            && existing().status in ['Pending Approval', 'Submitted', 'Returned for Correction']
+            && incoming().status in ['Approved', 'Rejected', 'Returned for Correction']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'updatedAt'])
+          )
+          || (
+            (isFinanceRole() || memberRoleIn(['Manager']))
+            && existing().status == 'Approved'
+            && incoming().status == 'Completed'
+            && isNonEmptyStr(incoming().convertedPoId, 128)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'convertedPoId', 'convertedPoNumber', 'updatedAt'])
+          )
+          || (
+            (isFinanceRole() || isWarehouseRole() || memberRoleIn(['Manager']))
+            && existing().status == 'Returned for Correction'
+            && incoming().status == 'Pending Approval'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['supplierId', 'supplierName', 'itemId', 'sku', 'itemName', 'quantity', 'unitCost', 'totalCost', 'deliveryTerms', 'expectedDeliveryDate', 'reasonForPurchase', 'supportingQuoteRef', 'department', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(prId) && isSuperadmin() && existing().status != 'Completed';
+    }
+
+    match /refund_requests/{refundId} {
+      allow get: if isValidId(refundId) && isSalesRole();
+      allow list: if isSalesRole() && resource.data.workspaceId == 'main';
+      allow create: if isValidId(refundId)
+        && isSalesRole()
+        && isValidRefundRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().status == 'Pending Approval'
+        && incoming().stockRestored == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/sales_orders/$(incoming().saleId));
+      allow update: if isValidId(refundId)
+        && isSuperadmin()
+        && isValidRefundRequest(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().saleId == existing().saleId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status in ['Pending Approval', 'Submitted', 'Returned for Correction']
+        && incoming().status in ['Approved', 'Rejected', 'Returned for Correction']
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedByUid', 'reviewedByName', 'reviewComment', 'stockRestored', 'updatedAt']);
+      allow delete: if isValidId(refundId) && isSuperadmin() && existing().status != 'Approved';
+    }
+
+    match /approval_audit_logs/{logId} {
+      allow get: if isValidId(logId) && (isSalesRole() || isWarehouseRole());
+      allow list: if (isSalesRole() || isWarehouseRole()) && resource.data.workspaceId == 'main';
+      allow create: if isValidId(logId)
+        && isMember()
+        && isValidApprovalAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /idempotency_keys/{keyId} {
+      allow get: if isValidId(keyId) && isMember();
+      allow list: if false;
+      allow create: if isValidId(keyId)
+        && isMember()
+        && isValidIdempotencyKey(incoming())
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if false;
