@@ -1,16 +1,34 @@
 import { useMemo, useState } from 'react';
 import {
   Check,
+  Copy,
   Database,
   Download,
+  Eye,
+  EyeOff,
   FileJson,
+  KeyRound,
+  Mail,
   Plus,
+  RefreshCw,
   Search,
+  ShieldCheck,
   Trash2,
   Upload,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { isValidImageDataUrl } from '../lib/constraints';
+import {
+  ALL_USER_ROLES,
+  DEFAULT_DEPARTMENT_BY_ROLE,
+  isInternalPlantEmail,
+  normalizeUsername,
+  PLANT_DEPARTMENTS,
+  resolveLoginEmail,
+  ROLE_LABELS,
+} from '../lib/permissions';
+import type { ProvisionWorkerInput } from '../services/erpService';
 import { exportRowsToExcel } from '../services/excelService';
 import type {
   AccessRequest,
@@ -200,31 +218,445 @@ export function ManageListsView({
   );
 }
 
-// ─── User Management & Access Approvals ───────────────────────────────────────
+// ─── User Management, Credential Provisioning & Access Approvals ─────────────
+
+function generateSecurePassword(len = 10): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$';
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    out += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return out;
+}
 
 export function UserManagementView({
   users,
   accessRequests,
   currentUid,
+  isSuperadmin,
+  isPasswordSession,
+  onProvisionWorker,
   onUpdateMember,
   onApproveRequest,
   onRejectRequest,
+  onRemoveMember,
+  onSendPasswordReset,
+  onChangeOwnPassword,
 }: {
   users: UserDirectoryEntry[];
   accessRequests: AccessRequest[];
   currentUid: string;
+  isSuperadmin: boolean;
+  isPasswordSession: boolean;
+  onProvisionWorker: (
+    input: ProvisionWorkerInput
+  ) => Promise<{ uid: string; loginEmail: string; username: string }>;
   onUpdateMember: (
     target: UserDirectoryEntry,
     role: UserRole,
-    status: 'Active' | 'Suspended'
+    status: 'Active' | 'Suspended',
+    department?: string
   ) => Promise<void>;
-  onApproveRequest: (req: AccessRequest, role: UserRole) => Promise<void>;
+  onApproveRequest: (req: AccessRequest, role: UserRole, department?: string) => Promise<void>;
   onRejectRequest: (uid: string) => Promise<void>;
+  onRemoveMember: (target: UserDirectoryEntry) => Promise<void>;
+  onSendPasswordReset: (emailOrUsername: string) => Promise<string>;
+  onChangeOwnPassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }) {
   const pending = accessRequests.filter((r) => r.status === 'Pending');
 
+  // Executive Director Provisioning State
+  const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+  const [workEmail, setWorkEmail] = useState('');
+  const [assignedPassword, setAssignedPassword] = useState('');
+  const [showAssignedPw, setShowAssignedPw] = useState(false);
+  const [assignRole, setAssignRole] = useState<UserRole>('Operator');
+  const [assignDept, setAssignDept] = useState<string>(DEFAULT_DEPARTMENT_BY_ROLE.Operator);
+  const [provisioning, setProvisioning] = useState(false);
+  const [provisionError, setProvisionError] = useState('');
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    displayName: string;
+    username: string;
+    loginEmail: string;
+    password: string;
+    role: UserRole;
+    department: string;
+  } | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+
+  // Confirm member removal
+  const [confirmRemoveUid, setConfirmRemoveUid] = useState<string | null>(null);
+
+  // Own password update state
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
+
+  const usernamePreview = normalizeUsername(username || fullName);
+  const loginPreview = workEmail.trim()
+    ? workEmail.trim().toLowerCase()
+    : usernamePreview
+      ? resolveLoginEmail(usernamePreview)
+      : '';
+
+  const selectableRoles: UserRole[] = isSuperadmin
+    ? ALL_USER_ROLES
+    : ALL_USER_ROLES.filter((r) => r !== 'Superadmin' && r !== 'Admin');
+
   return (
     <div className="space-y-6">
+      {/* Executive Director Credential Assignment Panel */}
+      {isSuperadmin ? (
+        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DCE5F2] dark:border-[#1E3356] pb-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#0F2D5C] text-[#F3C64F] flex items-center justify-center shrink-0">
+                <UserPlus className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#0F2442] dark:text-white">
+                  Executive Director — Assign Worker Login &amp; Password
+                </h3>
+                <p className="text-xs text-[#5B6B84] dark:text-slate-400">
+                  Create worker login credentials across Superadmin, Admin Department, Operator, QC Inspector, and Manager roles. Passwords are provisioned directly in Firebase Authentication and never stored in Firestore.
+                </p>
+              </div>
+            </div>
+            <span className="text-[11px] font-semibold text-[#B47B09] dark:text-[#F3C64F] font-mono">
+              SUPERADMIN CONTROL
+            </span>
+          </div>
+
+          <form
+            className="space-y-4"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setProvisionError('');
+              setCreatedCredentials(null);
+              setProvisioning(true);
+              try {
+                const res = await onProvisionWorker({
+                  displayName: fullName,
+                  username: username || fullName,
+                  workEmail,
+                  password: assignedPassword,
+                  role: assignRole,
+                  department: assignDept,
+                });
+                setCreatedCredentials({
+                  displayName: fullName.trim(),
+                  username: res.username,
+                  loginEmail: res.loginEmail,
+                  password: assignedPassword,
+                  role: assignRole,
+                  department: assignDept,
+                });
+                setFullName('');
+                setUsername('');
+                setWorkEmail('');
+                setAssignedPassword('');
+              } catch (err) {
+                setProvisionError(
+                  err instanceof Error ? err.message : 'Unable to assign worker credentials.'
+                );
+              } finally {
+                setProvisioning(false);
+              }
+            }}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-300 mb-1">
+                  Worker Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFullName(val);
+                    if (!username) {
+                      // leave manual username empty so live preview derives cleanly
+                    }
+                  }}
+                  placeholder="e.g. Chidi Okonkwo"
+                  className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-300">
+                    Assigned Username
+                  </label>
+                  {usernamePreview && (
+                    <span className="text-[10px] font-mono text-[#1D4ED8] dark:text-[#F3C64F]">
+                      @{usernamePreview}
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder={usernamePreview || 'e.g. chidi.cnc'}
+                  className="w-full px-3 py-2 text-sm font-mono bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-300 mb-1">
+                  Work Email (Optional)
+                </label>
+                <input
+                  type="email"
+                  value={workEmail}
+                  onChange={(e) => setWorkEmail(e.target.value)}
+                  placeholder={loginPreview || 'Optional — enables reset links'}
+                  className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-300 mb-1">
+                  Role Assignment
+                </label>
+                <select
+                  value={assignRole}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as UserRole;
+                    setAssignRole(nextRole);
+                    setAssignDept(DEFAULT_DEPARTMENT_BY_ROLE[nextRole]);
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                >
+                  {ALL_USER_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-300 mb-1">
+                  Department
+                </label>
+                <select
+                  value={assignDept}
+                  onChange={(e) => setAssignDept(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                >
+                  {PLANT_DEPARTMENTS.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-[#5B6B84] dark:text-slate-300">
+                    Assigned Password (min 6 chars)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAssignedPassword(generateSecurePassword(10));
+                      setShowAssignedPw(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#F3C64F] hover:underline"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    Generate
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showAssignedPw ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={assignedPassword}
+                    onChange={(e) => setAssignedPassword(e.target.value)}
+                    placeholder="Enter initial password"
+                    className="w-full pl-3 pr-9 py-2 text-sm font-mono bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAssignedPw((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5B6B84] hover:text-[#0F2442] dark:hover:text-white"
+                  >
+                    {showAssignedPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {provisionError && (
+              <p className="text-xs text-[#D94848] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FCA5A5] dark:border-[#F06262]/40 rounded-lg px-3 py-2">
+                {provisionError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-[#5B6B84] dark:text-slate-400">
+                Worker signs in with{' '}
+                <span className="font-mono font-semibold text-[#0F2442] dark:text-blue-200">
+                  {usernamePreview ? `@${usernamePreview}` : 'username'}
+                </span>{' '}
+                {loginPreview ? `(${loginPreview})` : ''}
+              </span>
+
+              <button
+                type="submit"
+                disabled={provisioning || !fullName.trim() || assignedPassword.length < 6}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-lg whitespace-nowrap"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-[#F3C64F]" />
+                {provisioning ? 'Provisioning Account...' : 'Create Worker Login'}
+              </button>
+            </div>
+          </form>
+
+          {createdCredentials && (
+            <div className="bg-[#FEF9E7] dark:bg-[#422006]/35 border border-[#D49A1A]/50 rounded-xl p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#0F2D5C] dark:text-[#F3C64F]">
+                  Credentials Ready — Share securely with {createdCredentials.displayName} (shown once)
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const text = `Manufacturing ERP Login\nName: ${createdCredentials.displayName}\nUsername: ${createdCredentials.username}\nLogin Email: ${createdCredentials.loginEmail}\nPassword: ${createdCredentials.password}\nRole: ${createdCredentials.role} (${createdCredentials.department})`;
+                      await navigator.clipboard?.writeText(text);
+                      setCopiedCreds(true);
+                      setTimeout(() => setCopiedCreds(false), 2500);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#0F2D5C] dark:text-white bg-white dark:bg-[#101F36] border border-[#D49A1A]/50 rounded-md"
+                  >
+                    <Copy className="w-3 h-3 text-[#D49A1A]" />
+                    {copiedCreds ? 'Copied' : 'Copy Login Slip'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreatedCredentials(null)}
+                    className="p-1 text-[#5B6B84] hover:text-[#0F2442] dark:hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs font-mono">
+                <div className="bg-white/80 dark:bg-[#0A1526] px-2.5 py-1.5 rounded border border-[#DCE5F2] dark:border-[#1E3356]">
+                  <span className="text-[#5B6B84] block text-[10px]">USERNAME</span>
+                  <span className="font-semibold text-[#0F2442] dark:text-white">
+                    {createdCredentials.username}
+                  </span>
+                </div>
+                <div className="bg-white/80 dark:bg-[#0A1526] px-2.5 py-1.5 rounded border border-[#DCE5F2] dark:border-[#1E3356]">
+                  <span className="text-[#5B6B84] block text-[10px]">LOGIN EMAIL</span>
+                  <span className="font-semibold text-[#0F2442] dark:text-white truncate block">
+                    {createdCredentials.loginEmail}
+                  </span>
+                </div>
+                <div className="bg-white/80 dark:bg-[#0A1526] px-2.5 py-1.5 rounded border border-[#DCE5F2] dark:border-[#1E3356]">
+                  <span className="text-[#5B6B84] block text-[10px]">PASSWORD</span>
+                  <span className="font-semibold text-[#D94848] dark:text-[#FCA5A5]">
+                    {createdCredentials.password}
+                  </span>
+                </div>
+                <div className="bg-white/80 dark:bg-[#0A1526] px-2.5 py-1.5 rounded border border-[#DCE5F2] dark:border-[#1E3356]">
+                  <span className="text-[#5B6B84] block text-[10px]">ROLE &amp; DEPT</span>
+                  <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                    {createdCredentials.role} · {createdCredentials.department}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="bg-[#EFF6FF] dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl px-5 py-3.5 flex items-center gap-3 text-xs text-[#0F2D5C] dark:text-blue-200">
+          <ShieldCheck className="w-4 h-4 text-[#1D4ED8] dark:text-[#F3C64F] shrink-0" />
+          <span>
+            You are signed in as <strong className="font-semibold">Admin (Admin Department)</strong>. You can approve or manage Operator, QC Inspector, Manager, and User access. Assigning new worker passwords and modifying Admin or Superadmin privileges is restricted to the Executive Director (Superadmin).
+          </span>
+        </section>
+      )}
+
+      {/* Self-service password change for active password-based sessions */}
+      {isPasswordSession && (
+        <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#D49A1A]" />
+            <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
+              Update My Sign-In Password
+            </h3>
+          </div>
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPwMsg('');
+              setPwErr('');
+              setPwSaving(true);
+              try {
+                await onChangeOwnPassword(curPw, newPw);
+                setCurPw('');
+                setNewPw('');
+                setPwMsg('Password updated successfully.');
+              } catch (err) {
+                setPwErr(err instanceof Error ? err.message : 'Unable to update password.');
+              } finally {
+                setPwSaving(false);
+              }
+            }}
+          >
+            <div className="flex-1 min-w-44">
+              <label className="block text-[11px] font-medium text-[#5B6B84] mb-1">
+                Current Password
+              </label>
+              <input
+                type="password"
+                required
+                value={curPw}
+                onChange={(e) => setCurPw(e.target.value)}
+                className="w-full px-3 py-1.5 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg"
+              />
+            </div>
+            <div className="flex-1 min-w-44">
+              <label className="block text-[11px] font-medium text-[#5B6B84] mb-1">
+                New Password (min 6 chars)
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                className="w-full px-3 py-1.5 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={pwSaving || !curPw || newPw.length < 6}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-lg whitespace-nowrap"
+            >
+              {pwSaving ? 'Updating...' : 'Update Password'}
+            </button>
+          </form>
+          {pwMsg && <p className="text-xs text-[#1D4ED8] dark:text-[#60A5FA]">{pwMsg}</p>}
+          {pwErr && <p className="text-xs text-[#D94848] dark:text-[#FCA5A5]">{pwErr}</p>}
+        </section>
+      )}
+
+      {/* Pending Access Requests */}
       {pending.length > 0 && (
         <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[#DCE5F2] dark:border-[#1E3356]">
@@ -233,56 +665,73 @@ export function UserManagementView({
             </h3>
           </div>
           <div className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
-            {pending.map((req) => (
-              <div
-                key={req.id}
-                className="px-5 py-3 flex flex-wrap items-center justify-between gap-4 text-sm"
-              >
-                <div>
-                  <div className="font-medium text-[#0F2442] dark:text-slate-100">
-                    {req.displayName} · <span className="font-mono text-xs">{req.email}</span>
+            {pending.map((req) => {
+              const needsSuperadmin = req.requestedRole === 'Admin' && !isSuperadmin;
+              return (
+                <div
+                  key={req.id}
+                  className="px-5 py-3 flex flex-wrap items-center justify-between gap-4 text-sm"
+                >
+                  <div>
+                    <div className="font-medium text-[#0F2442] dark:text-slate-100">
+                      {req.displayName} · <span className="font-mono text-xs">{req.email}</span>
+                    </div>
+                    <div className="text-xs text-[#5B6B84] dark:text-slate-400">
+                      Requested {req.requestedRole}
+                      {req.department ? ` · Dept: ${req.department}` : ''}
+                      {req.note ? ` — ${req.note}` : ''}
+                    </div>
                   </div>
-                  <div className="text-xs text-[#5B6B84] dark:text-slate-400">
-                    Requested {req.requestedRole} {req.note ? `— ${req.note}` : ''}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={needsSuperadmin}
+                      title={
+                        needsSuperadmin
+                          ? 'Only the Executive Director (Superadmin) can approve Admin roles'
+                          : undefined
+                      }
+                      onClick={() =>
+                        onApproveRequest(req, req.requestedRole, req.department)
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-40 rounded-md whitespace-nowrap"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#F3C64F]" />
+                      Approve as {req.requestedRole}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRejectRequest(req.uid)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#D94848] dark:text-[#FCA5A5] border border-[#FCA5A5] dark:border-[#F06262]/40 hover:bg-[#FEF2F2] dark:hover:bg-[#F06262]/15 rounded-md whitespace-nowrap"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Reject
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onApproveRequest(req, req.requestedRole)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
-                  >
-                    <Check className="w-3.5 h-3.5 text-[#F3C64F]" />
-                    Approve as {req.requestedRole}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRejectRequest(req.uid)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#D94848] dark:text-[#FCA5A5] border border-[#FCA5A5] dark:border-[#F06262]/40 hover:bg-[#FEF2F2] dark:hover:bg-[#F06262]/15 rounded-md whitespace-nowrap"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Reject
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
 
+      {/* Workspace Directory Table */}
       <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#DCE5F2] dark:border-[#1E3356]">
+        <div className="px-5 py-3.5 border-b border-[#DCE5F2] dark:border-[#1E3356] flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
             Workspace Directory ({users.length})
           </h3>
+          <span className="text-xs text-[#5B6B84] dark:text-slate-400">
+            Suspend revokes workspace access immediately; Remove deletes directory credentials.
+          </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-[#F6F8FC] dark:bg-[#0A1526] border-b border-[#DCE5F2] dark:border-[#1E3356] text-xs text-[#5B6B84] dark:text-slate-400">
-                <th className="px-4 py-2.5 font-semibold">User</th>
-                <th className="px-4 py-2.5 font-semibold">UID</th>
+                <th className="px-4 py-2.5 font-semibold">Worker &amp; Login</th>
                 <th className="px-4 py-2.5 font-semibold">Role</th>
+                <th className="px-4 py-2.5 font-semibold">Department</th>
                 <th className="px-4 py-2.5 font-semibold">Status</th>
                 <th className="px-4 py-2.5 font-semibold text-right">Access Controls</th>
               </tr>
@@ -290,47 +739,138 @@ export function UserManagementView({
             <tbody className="divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
               {users.map((u) => {
                 const isSelf = u.uid === currentUid;
+                const targetIsProtected = u.role === 'Superadmin' || u.role === 'Admin';
+                const canModifyTarget = !isSelf && (isSuperadmin || !targetIsProtected);
+                const hasRealEmail = Boolean(u.email && !isInternalPlantEmail(u.email));
+
                 return (
-                  <tr key={u.id} className="h-11">
-                    <td className="px-4 py-2 font-medium text-[#0F2442] dark:text-slate-100">
-                      {u.displayName} {isSelf ? '(You)' : ''}
-                    </td>
-                    <td className="px-4 py-2 font-mono text-xs text-[#5B6B84]">
-                      {u.uid.slice(0, 12)}...
+                  <tr key={u.id} className="h-12 hover:bg-[#F6F8FC]/60 dark:hover:bg-[#162947]/40">
+                    <td className="px-4 py-2">
+                      <div className="font-medium text-[#0F2442] dark:text-slate-100">
+                        {u.displayName} {isSelf ? '(You)' : ''}
+                      </div>
+                      <div className="text-[11px] font-mono text-[#5B6B84] dark:text-slate-400">
+                        {u.username ? `@${u.username}` : u.uid.slice(0, 10)}
+                        {u.email ? ` · ${u.email}` : ''}
+                      </div>
                     </td>
                     <td className="px-4 py-2">
-                      <select
-                        disabled={isSelf}
-                        value={u.role}
-                        onChange={(e) =>
-                          onUpdateMember(u, e.target.value as UserRole, u.status)
-                        }
-                        className="px-2 py-1 text-xs bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-200 disabled:opacity-60"
-                      >
-                        <option value="Admin">Admin</option>
-                        <option value="Manager">Manager</option>
-                        <option value="Operator">Operator</option>
-                        <option value="User">User</option>
-                      </select>
+                      {canModifyTarget ? (
+                        <select
+                          value={u.role}
+                          onChange={(e) => {
+                            const nextRole = e.target.value as UserRole;
+                            onUpdateMember(
+                              u,
+                              nextRole,
+                              u.status,
+                              u.department || DEFAULT_DEPARTMENT_BY_ROLE[nextRole]
+                            );
+                          }}
+                          className="px-2.5 py-1 text-xs bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-200"
+                        >
+                          {selectableRoles.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs font-semibold text-[#0F2D5C] dark:text-[#F3C64F]">
+                          {ROLE_LABELS[u.role] || u.role}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      {canModifyTarget ? (
+                        <select
+                          value={u.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role]}
+                          onChange={(e) =>
+                            onUpdateMember(u, u.role, u.status, e.target.value)
+                          }
+                          className="px-2.5 py-1 text-xs bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-200"
+                        >
+                          {PLANT_DEPARTMENTS.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-[#5B6B84] dark:text-slate-300">
+                          {u.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role]}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2">
                       <StatusText value={u.status} />
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {!isSelf && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateMember(
-                              u,
-                              u.role,
-                              u.status === 'Active' ? 'Suspended' : 'Active'
+                      {canModifyTarget && (
+                        <div className="inline-flex items-center gap-1.5 justify-end">
+                          {hasRealEmail && (
+                            <button
+                              type="button"
+                              onClick={() => onSendPasswordReset(u.email!)}
+                              title={`Send password reset link to ${u.email}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md hover:bg-[#EFF6FF] dark:hover:bg-[#162947]"
+                            >
+                              <Mail className="w-3 h-3" />
+                              Reset PW
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateMember(
+                                u,
+                                u.role,
+                                u.status === 'Active' ? 'Suspended' : 'Active',
+                                u.department
+                              )
+                            }
+                            className={`px-2.5 py-1 text-xs font-medium border rounded-md ${
+                              u.status === 'Active'
+                                ? 'border-[#D49A1A]/50 text-[#B47B09] dark:text-[#F3C64F] hover:bg-[#FEF9E7] dark:hover:bg-[#422006]/40'
+                                : 'border-[#DCE5F2] dark:border-[#1E3356] text-[#1D4ED8] dark:text-blue-300 hover:bg-[#EFF6FF]'
+                            }`}
+                          >
+                            {u.status === 'Active' ? 'Suspend' : 'Activate'}
+                          </button>
+
+                          {isSuperadmin && (
+                            confirmRemoveUid === u.uid ? (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await onRemoveMember(u);
+                                    setConfirmRemoveUid(null);
+                                  }}
+                                  className="px-2 py-1 text-xs font-semibold text-white bg-[#D94848] hover:bg-[#B91C1C] rounded-md"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmRemoveUid(null)}
+                                  className="px-2 py-1 text-xs text-[#5B6B84] border border-[#DCE5F2] dark:border-[#1E3356] rounded-md"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRemoveUid(u.uid)}
+                                title="Remove user credentials from workspace"
+                                className="p-1.5 text-[#D94848] dark:text-[#FCA5A5] border border-[#FCA5A5]/60 dark:border-[#F06262]/40 hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/30 rounded-md"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             )
-                          }
-                          className="px-2.5 py-1 text-xs font-medium border border-[#DCE5F2] dark:border-[#1E3356] rounded-md text-[#0F2442] dark:text-slate-300 hover:bg-[#F6F8FC] dark:hover:bg-[#162947]"
-                        >
-                          {u.status === 'Active' ? 'Suspend' : 'Activate'}
-                        </button>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>

@@ -1,5 +1,17 @@
 {
   "entities": {
+    "SuperadminMarker": {
+      "title": "Superadmin Marker",
+      "description": "Server-verified Executive Director (Superadmin) marker keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
     "AdminMarker": {
       "title": "Admin Marker",
       "description": "Server-verified administrator role marker keyed by user UID.",
@@ -14,12 +26,14 @@
     },
     "WorkspaceMember": {
       "title": "Workspace Member",
-      "description": "Authorized plant member role and active status keyed by user UID.",
+      "description": "Authorized plant member role, department, and active status keyed by user UID.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "role": { "type": "string", "enum": ["Admin", "Manager", "Operator", "User"] },
+        "username": { "type": "string", "maxLength": 60 },
+        "role": { "type": "string", "enum": ["Superadmin", "Admin", "Manager", "Operator", "QC", "User"] },
+        "department": { "type": "string", "maxLength": 80 },
         "status": { "type": "string", "enum": ["Active", "Suspended"] },
         "grantedBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -34,7 +48,9 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "role": { "type": "string", "enum": ["Admin", "Manager", "Operator", "User"] },
+        "username": { "type": "string", "maxLength": 60 },
+        "role": { "type": "string", "enum": ["Superadmin", "Admin", "Manager", "Operator", "QC", "User"] },
+        "department": { "type": "string", "maxLength": 80 },
         "status": { "type": "string", "enum": ["Active", "Suspended"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -62,7 +78,8 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "email": { "type": "string", "format": "email", "maxLength": 200 },
-        "requestedRole": { "type": "string", "enum": ["Manager", "Operator", "User"] },
+        "requestedRole": { "type": "string", "enum": ["Admin", "Manager", "Operator", "QC", "User"] },
+        "department": { "type": "string", "maxLength": 80 },
         "note": { "type": "string", "maxLength": 400 },
         "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -359,6 +376,10 @@
     }
   },
   "firestore": {
+    "/superadmins/{userId}": {
+      "schema": { "$ref": "#/entities/SuperadminMarker" },
+      "description": "Server-verified Executive Director (Superadmin) markers."
+    },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminMarker" },
       "description": "Server-verified administrator markers."

@@ -9,14 +9,15 @@ import {
 } from 'lucide-react';
 import { isValidImageDataUrl } from '../lib/constraints';
 import { NAV_GROUPS } from '../lib/navigation';
-import type { ModuleKey } from '../types/erp';
+import { canAccessModule } from '../lib/permissions';
+import type { ModuleKey, UserRole } from '../types/erp';
 
 const DEFAULT_BRAND_MARK = '/src/assets/images/brand_industrial_mark_1797427340687.jpg';
 
 interface SidebarProps {
   activeModule: ModuleKey;
   collapsed: boolean;
-  isAdmin: boolean;
+  userRole: UserRole;
   companyName?: string;
   companyLogoDataUrl?: string;
   actorName: string;
@@ -31,7 +32,7 @@ interface SidebarProps {
 export function Sidebar({
   activeModule,
   collapsed,
-  isAdmin,
+  userRole,
   companyName,
   companyLogoDataUrl,
   actorName,
@@ -125,7 +126,7 @@ export function Sidebar({
       {/* Expandable 6-Group Navigation Tree */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
         {NAV_GROUPS.map((grp) => {
-          const visibleItems = grp.items.filter((it) => !it.adminOnly || isAdmin);
+          const visibleItems = grp.items.filter((it) => canAccessModule(userRole, it.key));
           if (!visibleItems.length) return null;
           const isGroupCollapsed = Boolean(collapsedGroups[grp.id]) && !collapsed;
 

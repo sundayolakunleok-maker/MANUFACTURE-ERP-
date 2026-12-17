@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Plus, Search, X } from 'lucide-react';
-import type { ErpDataset, ModuleKey } from '../types/erp';
+import { canAccessModule, canMutateModule } from '../lib/permissions';
+import type { ErpDataset, ModuleKey, UserRole } from '../types/erp';
 import type { CrudModuleKey } from './RecordModal';
 
 interface CommandPaletteProps {
   open: boolean;
-  isAdmin: boolean;
+  userRole: UserRole;
   dataset: ErpDataset;
   modules: Array<{ key: ModuleKey; label: string; group: string; adminOnly?: boolean }>;
   onClose: () => void;
@@ -15,7 +16,7 @@ interface CommandPaletteProps {
 
 export function CommandPalette({
   open,
-  isAdmin,
+  userRole,
   dataset,
   modules,
   onClose,
@@ -39,67 +40,81 @@ export function CommandPalette({
   const term = query.trim().toLowerCase();
 
   const matchingModules = useMemo(() => {
-    const allowed = modules.filter((m) => !m.adminOnly || isAdmin);
+    const allowed = modules.filter((m) => canAccessModule(userRole, m.key));
     if (!term) return allowed.slice(0, 8);
     return allowed.filter(
       (m) => m.label.toLowerCase().includes(term) || m.group.toLowerCase().includes(term)
     );
-  }, [modules, isAdmin, term]);
+  }, [modules, userRole, term]);
 
-  const quickCreateActions: Array<{ mod: CrudModuleKey; label: string }> = [
-    { mod: 'production-orders', label: 'New Production Order' },
-    { mod: 'inventory', label: 'Post Stock Movement' },
-    { mod: 'purchases', label: 'New Purchase Order' },
-    { mod: 'quality-control', label: 'Log QC Inspection' },
-    { mod: 'expenses', label: 'Record Operating Expense' },
-  ];
+  const quickCreateActions = useMemo(
+    () =>
+      (
+        [
+          { mod: 'production-orders', label: 'New Production Order' },
+          { mod: 'inventory', label: 'Post Stock Movement' },
+          { mod: 'purchases', label: 'New Purchase Order' },
+          { mod: 'quality-control', label: 'Log QC Inspection' },
+          { mod: 'expenses', label: 'Record Operating Expense' },
+        ] as Array<{ mod: CrudModuleKey; label: string }>
+      ).filter((act) => canMutateModule(userRole, act.mod)),
+    [userRole]
+  );
 
   const matchingRecords = useMemo(() => {
     if (!term || term.length < 2) return [];
     const results: Array<{ id: string; title: string; sub: string; mod: ModuleKey }> = [];
 
-    for (const po of dataset.productionOrders) {
-      if (`${po.poId} ${po.productName} ${po.batchNo}`.toLowerCase().includes(term)) {
-        results.push({
-          id: `po-${po.id}`,
-          title: `${po.poId} — ${po.productName}`,
-          sub: `Production Order · ${po.status}`,
-          mod: 'production-orders',
-        });
+    if (canAccessModule(userRole, 'production-orders')) {
+      for (const po of dataset.productionOrders) {
+        if (`${po.poId} ${po.productName} ${po.batchNo}`.toLowerCase().includes(term)) {
+          results.push({
+            id: `po-${po.id}`,
+            title: `${po.poId} — ${po.productName}`,
+            sub: `Production Order · ${po.status}`,
+            mod: 'production-orders',
+          });
+        }
       }
     }
-    for (const it of dataset.items) {
-      if (`${it.sku} ${it.itemName}`.toLowerCase().includes(term)) {
-        results.push({
-          id: `it-${it.id}`,
-          title: `${it.sku} — ${it.itemName}`,
-          sub: `Catalog Item · ${it.itemType}`,
-          mod: 'items',
-        });
+    if (canAccessModule(userRole, 'items')) {
+      for (const it of dataset.items) {
+        if (`${it.sku} ${it.itemName}`.toLowerCase().includes(term)) {
+          results.push({
+            id: `it-${it.id}`,
+            title: `${it.sku} — ${it.itemName}`,
+            sub: `Catalog Item · ${it.itemType}`,
+            mod: 'items',
+          });
+        }
       }
     }
-    for (const m of dataset.machines) {
-      if (`${m.machineId} ${m.machineName} ${m.location}`.toLowerCase().includes(term)) {
-        results.push({
-          id: `m-${m.id}`,
-          title: `${m.machineId} — ${m.machineName}`,
-          sub: `Machine · ${m.location}`,
-          mod: 'machines',
-        });
+    if (canAccessModule(userRole, 'machines')) {
+      for (const m of dataset.machines) {
+        if (`${m.machineId} ${m.machineName} ${m.location}`.toLowerCase().includes(term)) {
+          results.push({
+            id: `m-${m.id}`,
+            title: `${m.machineId} — ${m.machineName}`,
+            sub: `Machine · ${m.location}`,
+            mod: 'machines',
+          });
+        }
       }
     }
-    for (const s of dataset.suppliers) {
-      if (`${s.supplierName} ${s.company}`.toLowerCase().includes(term)) {
-        results.push({
-          id: `s-${s.id}`,
-          title: s.supplierName,
-          sub: `Supplier · ${s.company || s.paymentTerms}`,
-          mod: 'suppliers',
-        });
+    if (canAccessModule(userRole, 'suppliers')) {
+      for (const s of dataset.suppliers) {
+        if (`${s.supplierName} ${s.company}`.toLowerCase().includes(term)) {
+          results.push({
+            id: `s-${s.id}`,
+            title: s.supplierName,
+            sub: `Supplier · ${s.company || s.paymentTerms}`,
+            mod: 'suppliers',
+          });
+        }
       }
     }
     return results.slice(0, 6);
-  }, [term, dataset]);
+  }, [term, dataset, userRole]);
 
   if (!open) return null;
 
@@ -185,7 +200,7 @@ export function CommandPalette({
             </div>
           </div>
 
-          {!term && (
+          {!term && quickCreateActions.length > 0 && (
             <div className="p-2">
               <div className="px-2.5 py-1 text-[11px] font-semibold text-[#5B6B84] dark:text-[#94A3B8]">
                 Quick Create

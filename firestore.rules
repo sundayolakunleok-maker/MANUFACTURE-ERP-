@@ -21,6 +21,10 @@ service cloud.firestore {
       return isVerified() && request.auth.uid == uid;
     }
 
+    function isSelfUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -37,18 +41,36 @@ service cloud.firestore {
       return isVerified() && request.auth.token.email == 'sundayolakunleok@gmail.com';
     }
 
-    function isAdmin() {
+    function memberPath() {
+      return /databases/$(database)/documents/members/$(request.auth.uid);
+    }
+
+    function isActiveMember() {
+      return isSignedIn()
+        && exists(memberPath())
+        && get(memberPath()).data.status == 'Active';
+    }
+
+    function isSuperadmin() {
       return isBootstrapAdminEmail() || (
-        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        isActiveMember()
+        && exists(/databases/$(database)/documents/superadmins/$(request.auth.uid))
+      );
+    }
+
+    function isAdmin() {
+      return isSuperadmin() || (
+        isActiveMember()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
 
     function isMember() {
-      return isAdmin() || (
-        isVerified()
-        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
-        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.status == 'Active'
-      );
+      return isSuperadmin() || isActiveMember();
+    }
+
+    function memberRoleIn(roles) {
+      return isActiveMember() && get(memberPath()).data.role in roles;
     }
 
     function isNonEmptyStr(val, maxLen) {
@@ -76,22 +98,26 @@ service cloud.firestore {
 
     function isValidMember(data, uid) {
       return data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'username', 'role', 'department', 'status', 'grantedBy', 'createdAt', 'updatedAt'])
         && data.uid == uid
         && isValidId(data.uid)
         && isNonEmptyStr(data.displayName, 120)
-        && data.role in ['Admin', 'Manager', 'Operator', 'User']
+        && isOptStr(data, 'username', 60)
+        && data.role in ['Superadmin', 'Admin', 'Manager', 'Operator', 'QC', 'User']
+        && isOptStr(data, 'department', 80)
         && data.status in ['Active', 'Suspended']
         && isNonEmptyStr(data.grantedBy, 128);
     }
 
     function isValidUserProfile(data, uid) {
       return data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'username', 'role', 'department', 'status', 'createdAt', 'updatedAt'])
         && data.uid == uid
         && isValidId(data.uid)
         && isNonEmptyStr(data.displayName, 120)
-        && data.role in ['Admin', 'Manager', 'Operator', 'User']
+        && isOptStr(data, 'username', 60)
+        && data.role in ['Superadmin', 'Admin', 'Manager', 'Operator', 'QC', 'User']
+        && isOptStr(data, 'department', 80)
         && data.status in ['Active', 'Suspended'];
     }
 
@@ -107,12 +133,13 @@ service cloud.firestore {
 
     function isValidAccessRequest(data, uid) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'requestedRole', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'requestedRole', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'requestedRole', 'department', 'note', 'status', 'createdAt', 'updatedAt'])
         && data.uid == uid
         && isValidId(data.uid)
         && isNonEmptyStr(data.displayName, 120)
         && isNonEmptyStr(data.email, 200)
-        && data.requestedRole in ['Manager', 'Operator', 'User']
+        && data.requestedRole in ['Admin', 'Manager', 'Operator', 'QC', 'User']
+        && isOptStr(data, 'department', 80)
         && isOptStr(data, 'note', 400)
         && data.status in ['Pending', 'Approved', 'Rejected'];
     }
@@ -339,58 +366,80 @@ service cloud.firestore {
 
     // ─── Collection Rules ───────────────────────────────────────────────────
 
-    match /admins/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    match /superadmins/{userId} {
+      allow get: if isValidId(userId) && (isSelfUid(userId) || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(userId)
         && isValidAdminMarker(incoming(), userId)
         && incoming().createdAt == request.time
-        && (isAdmin() || (isOwner(userId) && isBootstrapAdminEmail()));
+        && (isSuperadmin() || (isOwner(userId) && isBootstrapAdminEmail()));
       allow update: if false;
-      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+      allow delete: if isValidId(userId) && isSuperadmin() && userId != request.auth.uid;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isSelfUid(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidAdminMarker(incoming(), userId)
+        && incoming().createdAt == request.time
+        && (isSuperadmin() || (isOwner(userId) && isBootstrapAdminEmail()));
+      allow update: if false;
+      allow delete: if isValidId(userId) && isSuperadmin() && userId != request.auth.uid;
     }
 
     match /members/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && (isSelfUid(userId) || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(userId)
         && isValidMember(incoming(), userId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && (isAdmin() || (isOwner(userId) && isBootstrapAdminEmail() && incoming().role == 'Admin' && incoming().status == 'Active'));
+        && (
+          isSuperadmin()
+          || (isAdmin() && !(incoming().role in ['Superadmin', 'Admin']))
+          || (isOwner(userId) && isBootstrapAdminEmail() && incoming().role == 'Superadmin' && incoming().status == 'Active')
+        );
       allow update: if isValidId(userId)
-        && isAdmin()
         && isValidMember(incoming(), userId)
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'status', 'grantedBy', 'updatedAt']);
-      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'department', 'status', 'grantedBy', 'updatedAt'])
+        && (
+          isSuperadmin()
+          || (isAdmin() && !(existing().role in ['Superadmin', 'Admin']) && !(incoming().role in ['Superadmin', 'Admin']))
+          || (isOwner(userId) && isBootstrapAdminEmail() && incoming().role == 'Superadmin' && incoming().status == 'Active')
+        );
+      allow delete: if isValidId(userId) && isSuperadmin() && userId != request.auth.uid;
     }
 
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && (isSelfUid(userId) || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          isAdmin()
-          || (isOwner(userId) && incoming().role == (isBootstrapAdminEmail() ? 'Admin' : 'User') && incoming().status == 'Active')
+          isSuperadmin()
+          || (isAdmin() && !(incoming().role in ['Superadmin', 'Admin']))
+          || (isOwner(userId) && incoming().role == (isBootstrapAdminEmail() ? 'Superadmin' : 'User') && incoming().status == 'Active')
         );
       allow update: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'status', 'updatedAt']))
-          || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+          (isSuperadmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'department', 'status', 'updatedAt']))
+          || (isAdmin() && !(existing().role in ['Superadmin', 'Admin']) && !(incoming().role in ['Superadmin', 'Admin']) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'department', 'status', 'updatedAt']))
+          || (isOwner(userId) && isBootstrapAdminEmail() && incoming().role == 'Superadmin' && incoming().status == 'Active' && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'role', 'department', 'status', 'updatedAt']))
+          || (isSelfUid(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
         );
-      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+      allow delete: if isValidId(userId) && isSuperadmin() && userId != request.auth.uid;
 
       match /private/{docId} {
-        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow get: if isValidId(userId) && isValidId(docId) && (isSelfUid(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isSelfUid(userId) || isAdmin());
         allow create: if isValidId(userId)
           && isValidId(docId)
           && (isOwner(userId) || isAdmin())
@@ -398,12 +447,12 @@ service cloud.firestore {
           && incoming().updatedAt == request.time;
         allow update: if isValidId(userId)
           && isValidId(docId)
-          && (isOwner(userId) || isAdmin())
+          && (isSelfUid(userId) || isAdmin())
           && isValidUserPrivate(incoming(), userId)
           && incoming().uid == existing().uid
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'department', 'updatedAt']);
-        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+        allow delete: if isValidId(userId) && isValidId(docId) && isSuperadmin();
       }
     }
 
@@ -458,13 +507,13 @@ service cloud.firestore {
       allow get: if isValidId(machineId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(machineId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidMachine(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(machineId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidMachine(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -481,21 +530,18 @@ service cloud.firestore {
       allow get: if isValidId(itemId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(itemId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidItem(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(itemId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidItem(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (
-          isAdmin()
-          || existing().ownerId == request.auth.uid
-        )
+        && (isAdmin() || existing().ownerId == request.auth.uid)
         && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'itemName', 'itemType', 'unit', 'reorderLevel', 'standardCost', 'remark', 'updatedAt']);
       allow delete: if isValidId(itemId) && isAdmin();
     }
@@ -504,7 +550,7 @@ service cloud.firestore {
       allow get: if isValidId(txId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(txId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidInventoryTx(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
@@ -517,13 +563,13 @@ service cloud.firestore {
       allow get: if isValidId(orderId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(orderId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidProductionOrder(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(orderId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidProductionOrder(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -542,13 +588,13 @@ service cloud.firestore {
       allow get: if isValidId(employeeId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(employeeId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidEmployee(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(employeeId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidEmployee(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -558,18 +604,18 @@ service cloud.firestore {
       allow delete: if isValidId(employeeId) && isAdmin();
 
       match /private/{docId} {
-        allow get: if isValidId(employeeId) && isValidId(docId) && (isAdmin() || isOwner(resource.data.ownerId));
+        allow get: if isValidId(employeeId) && isValidId(docId) && (isAdmin() || isSelfUid(resource.data.ownerId));
         allow list: if isValidId(employeeId) && (isAdmin() || (isMember() && resource.data.ownerId == request.auth.uid));
         allow create: if isValidId(employeeId)
           && isValidId(docId)
-          && isMember()
+          && (isAdmin() || memberRoleIn(['Manager']))
           && isValidContactPrivate(incoming())
           && incoming().ownerId == request.auth.uid
           && incoming().updatedAt == request.time
           && existsAfter(/databases/$(database)/documents/employees/$(employeeId));
         allow update: if isValidId(employeeId)
           && isValidId(docId)
-          && (isAdmin() || isOwner(existing().ownerId))
+          && (isAdmin() || isSelfUid(existing().ownerId))
           && isValidContactPrivate(incoming())
           && incoming().ownerId == existing().ownerId
           && incoming().updatedAt == request.time
@@ -582,13 +628,13 @@ service cloud.firestore {
       allow get: if isValidId(supplierId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(supplierId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidSupplier(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(supplierId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidSupplier(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -598,18 +644,18 @@ service cloud.firestore {
       allow delete: if isValidId(supplierId) && isAdmin();
 
       match /private/{docId} {
-        allow get: if isValidId(supplierId) && isValidId(docId) && (isAdmin() || isOwner(resource.data.ownerId));
+        allow get: if isValidId(supplierId) && isValidId(docId) && (isAdmin() || isSelfUid(resource.data.ownerId));
         allow list: if isValidId(supplierId) && (isAdmin() || (isMember() && resource.data.ownerId == request.auth.uid));
         allow create: if isValidId(supplierId)
           && isValidId(docId)
-          && isMember()
+          && (isAdmin() || memberRoleIn(['Manager']))
           && isValidContactPrivate(incoming())
           && incoming().ownerId == request.auth.uid
           && incoming().updatedAt == request.time
           && existsAfter(/databases/$(database)/documents/suppliers/$(supplierId));
         allow update: if isValidId(supplierId)
           && isValidId(docId)
-          && (isAdmin() || isOwner(existing().ownerId))
+          && (isAdmin() || isSelfUid(existing().ownerId))
           && isValidContactPrivate(incoming())
           && incoming().ownerId == existing().ownerId
           && incoming().updatedAt == request.time
@@ -622,13 +668,13 @@ service cloud.firestore {
       allow get: if isValidId(purchaseId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(purchaseId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidPurchase(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(purchaseId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidPurchase(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -648,13 +694,13 @@ service cloud.firestore {
       allow get: if isValidId(expenseId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(expenseId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidExpense(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(expenseId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager']))
         && isValidExpense(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -673,18 +719,18 @@ service cloud.firestore {
       allow get: if isValidId(qcId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(qcId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'QC']))
         && isValidQC(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(qcId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'QC']))
         && isValidQC(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (isAdmin() || existing().ownerId == request.auth.uid)
+        && (isAdmin() || existing().ownerId == request.auth.uid || memberRoleIn(['QC']))
         && incoming().diff(existing()).affectedKeys().hasOnly(['productionOrderId', 'orderId', 'batchNo', 'inspectionDate', 'inspectedItems', 'inspectorName', 'defectType', 'qtyChecked', 'qtyDefective', 'qcStatus', 'remark', 'updatedAt']);
       allow delete: if isValidId(qcId) && isAdmin();
     }
@@ -693,7 +739,7 @@ service cloud.firestore {
       allow get: if isValidId(bomId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(bomId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidBom(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
@@ -701,7 +747,7 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/items/$(incoming().productItemId))
         && existsAfter(/databases/$(database)/documents/items/$(incoming().componentItemId));
       allow update: if isValidId(bomId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidBom(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
@@ -715,7 +761,7 @@ service cloud.firestore {
       allow get: if isValidId(logId) && isMember();
       allow list: if isMember() && resource.data.workspaceId == 'main';
       allow create: if isValidId(logId)
-        && isMember()
+        && (isAdmin() || memberRoleIn(['Manager', 'Operator']))
         && isValidMaintenanceLog(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time

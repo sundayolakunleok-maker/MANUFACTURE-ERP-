@@ -9,6 +9,7 @@ interface BomViewProps {
   items: ItemMaster[];
   analytics: DashboardAnalytics;
   isAdmin: boolean;
+  canMutate: boolean;
   onAddRecipe: (data: Omit<BomRecipe, 'id' | 'workspaceId' | 'ownerId'>) => Promise<void>;
   onDeleteRecipe: (recipe: BomRecipe) => Promise<void>;
 }
@@ -18,6 +19,7 @@ export function BomView({
   items,
   analytics,
   isAdmin,
+  canMutate,
   onAddRecipe,
   onDeleteRecipe,
 }: BomViewProps) {
@@ -69,7 +71,8 @@ export function BomView({
   return (
     <div className="space-y-6">
       {/* Add BOM Line + MRP Batch Simulator */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={`grid grid-cols-1 ${canMutate ? 'lg:grid-cols-2' : ''} gap-6`}>
+        {canMutate && (
         <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-[#0F2442] dark:text-white">
@@ -180,6 +183,7 @@ export function BomView({
             </button>
           </form>
         </section>
+        )}
 
         {/* MRP Feasibility Simulator */}
         <section className="bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-xl p-5 space-y-4">

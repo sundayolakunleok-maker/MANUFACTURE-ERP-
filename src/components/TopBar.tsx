@@ -16,7 +16,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import { MODULE_META } from '../lib/navigation';
-import type { ModuleKey } from '../types/erp';
+import { canAccessModule, canMutateModule } from '../lib/permissions';
+import type { ModuleKey, UserRole } from '../types/erp';
 import type { CrudModuleKey } from './RecordModal';
 
 export interface NotificationItem {
@@ -30,6 +31,7 @@ export interface NotificationItem {
 interface TopBarProps {
   activeModule: ModuleKey;
   isAdmin: boolean;
+  userRole: UserRole;
   actorName: string;
   userEmail?: string | null;
   roleLabel: string;
@@ -47,6 +49,7 @@ interface TopBarProps {
 export function TopBar({
   activeModule,
   isAdmin,
+  userRole,
   actorName,
   userEmail,
   roleLabel,
@@ -87,7 +90,7 @@ export function TopBar({
     .map((p) => p[0]?.toUpperCase() || '')
     .join('');
 
-  const quickActions: Array<{ mod: CrudModuleKey; label: string; hint: string }> = [
+  const allQuickActions: Array<{ mod: CrudModuleKey; label: string; hint: string }> = [
     { mod: 'production-orders', label: 'New Production Order', hint: 'Schedule manufacturing batch' },
     { mod: 'inventory', label: 'Post Stock Movement', hint: 'Record IN / OUT / ADJUST' },
     { mod: 'purchases', label: 'New Purchase Order', hint: 'Procure supplier material' },
@@ -95,6 +98,8 @@ export function TopBar({
     { mod: 'expenses', label: 'Record Operating Expense', hint: 'Log utility or plant cost' },
     { mod: 'machines', label: 'Register Machine', hint: 'Add equipment to floor' },
   ];
+  const quickActions = allQuickActions.filter((act) => canMutateModule(userRole, act.mod));
+  const canCreateInActive = canMutateModule(userRole, activeModule);
 
   return (
     <header
@@ -156,59 +161,63 @@ export function TopBar({
                 <span className="hidden xl:inline">Export Excel</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => onQuickCreate(meta.crud!)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-blue-800 rounded-md whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Add Record</span>
-            </button>
+            {canCreateInActive && (
+              <button
+                type="button"
+                onClick={() => onQuickCreate(meta.crud!)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-blue-800 rounded-md whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Add Record</span>
+              </button>
+            )}
           </>
         )}
 
         {/* Quick Action Dropdown */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setQuickOpen((v) => !v);
-              setNotifOpen(false);
-              setProfileOpen(false);
-            }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0F2D5C] dark:text-white bg-[#FEF9E7] dark:bg-[#193F7A] border border-[#D49A1A]/40 hover:border-[#D49A1A] rounded-md whitespace-nowrap"
-            title="Quick Create Actions"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#B47B09] dark:text-[#F3C64F]" />
-            <span className="hidden md:inline">Quick Action</span>
-            <ChevronDown className="w-3 h-3 text-[#B47B09] dark:text-[#F3C64F]" />
-          </button>
+        {quickActions.length > 0 && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickOpen((v) => !v);
+                setNotifOpen(false);
+                setProfileOpen(false);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0F2D5C] dark:text-white bg-[#FEF9E7] dark:bg-[#193F7A] border border-[#D49A1A]/40 hover:border-[#D49A1A] rounded-md whitespace-nowrap"
+              title="Quick Create Actions"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#B47B09] dark:text-[#F3C64F]" />
+              <span className="hidden md:inline">Quick Action</span>
+              <ChevronDown className="w-3 h-3 text-[#B47B09] dark:text-[#F3C64F]" />
+            </button>
 
-          {quickOpen && (
-            <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg shadow-xl py-1.5 z-50">
-              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B47B09] dark:text-[#F3C64F] border-b border-[#DCE5F2] dark:border-[#1E3356]">
-                Create Record
+            {quickOpen && (
+              <div className="absolute right-0 mt-1.5 w-64 bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg shadow-xl py-1.5 z-50">
+                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B47B09] dark:text-[#F3C64F] border-b border-[#DCE5F2] dark:border-[#1E3356]">
+                  Create Record
+                </div>
+                {quickActions.map((act) => (
+                  <button
+                    key={act.mod}
+                    type="button"
+                    onClick={() => {
+                      setQuickOpen(false);
+                      onNavigate(act.mod);
+                      onQuickCreate(act.mod);
+                    }}
+                    className="w-full text-left px-3 py-2 hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] transition-colors"
+                  >
+                    <div className="text-xs font-semibold text-[#0F2442] dark:text-white">
+                      {act.label}
+                    </div>
+                    <div className="text-[11px] text-[#5B6B84] dark:text-blue-200">{act.hint}</div>
+                  </button>
+                ))}
               </div>
-              {quickActions.map((act) => (
-                <button
-                  key={act.mod}
-                  type="button"
-                  onClick={() => {
-                    setQuickOpen(false);
-                    onNavigate(act.mod);
-                    onQuickCreate(act.mod);
-                  }}
-                  className="w-full text-left px-3 py-2 hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] transition-colors"
-                >
-                  <div className="text-xs font-semibold text-[#0F2442] dark:text-white">
-                    {act.label}
-                  </div>
-                  <div className="text-[11px] text-[#5B6B84] dark:text-blue-200">{act.hint}</div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Notifications Centre */}
         <div className="relative">
@@ -240,16 +249,18 @@ export function TopBar({
                 <span className="text-xs font-semibold text-[#0F2442] dark:text-white">
                   Operational Alerts ({notifications.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen(false);
-                    onNavigate('analytics');
-                  }}
-                  className="text-[11px] font-semibold text-[#1D4ED8] dark:text-[#F3C64F] hover:underline"
-                >
-                  Open Intelligence
-                </button>
+                {canAccessModule(userRole, 'analytics') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      onNavigate('analytics');
+                    }}
+                    className="text-[11px] font-semibold text-[#1D4ED8] dark:text-[#F3C64F] hover:underline"
+                  >
+                    Open Intelligence
+                  </button>
+                )}
               </div>
 
               <div className="max-h-80 overflow-y-auto divide-y divide-[#DCE5F2] dark:divide-[#1E3356]">
@@ -337,17 +348,19 @@ export function TopBar({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen(false);
-                  onNavigate('company');
-                }}
-                className="w-full text-left px-3.5 py-2 text-xs text-[#0F2442] dark:text-white hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] flex items-center gap-2"
-              >
-                <Building2 className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                Company Settings
-              </button>
+              {canAccessModule(userRole, 'company') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    onNavigate('company');
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-xs text-[#0F2442] dark:text-white hover:bg-[#F6F8FC] dark:hover:bg-[#193F7A] flex items-center gap-2"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-[#1D4ED8]" />
+                  Company Settings
+                </button>
+              )}
 
               {isAdmin && (
                 <button

@@ -13,15 +13,32 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import type { User } from 'firebase/auth';
 import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  sendPasswordResetEmail,
+  signOut,
+  updatePassword,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
+import {
+  auth,
   BOOTSTRAP_ADMIN_EMAIL,
   WORKSPACE_ID,
   db,
+  getProvisionerAuth,
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
 import { clampStr, FIELD_LIMITS, todayIso } from '../lib/constraints';
+import {
+  DEFAULT_DEPARTMENT_BY_ROLE,
+  isInternalPlantEmail,
+  normalizeUsername,
+  resolveLoginEmail,
+} from '../lib/permissions';
 import type {
   AccessRequest,
   AuditLog,
@@ -115,6 +132,7 @@ function newId(prefix: string): string {
 export interface SessionBootstrapResult {
   authorized: boolean;
   isAdmin: boolean;
+  isSuperadmin: boolean;
   member: WorkspaceMember | null;
   accessRequest: AccessRequest | null;
 }
@@ -123,9 +141,20 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
   const uid = user.uid;
   const displayName = clampStr(user.displayName || user.email || 'Operator', FIELD_LIMITS.name);
   const email = clampStr(user.email || '', FIELD_LIMITS.email);
-  const isBootstrapAdmin = user.emailVerified && email === BOOTSTRAP_ADMIN_EMAIL;
+  const isBootstrapAdmin =
+    Boolean(user.emailVerified) && email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
 
-  let isAdminUser = isBootstrapAdmin;
+  let isSuperadminUser = isBootstrapAdmin;
+  if (!isSuperadminUser) {
+    try {
+      const superSnap = await getDoc(doc(db, 'superadmins', uid));
+      isSuperadminUser = superSnap.exists();
+    } catch {
+      isSuperadminUser = false;
+    }
+  }
+
+  let isAdminUser = isSuperadminUser;
   if (!isAdminUser) {
     try {
       const adminSnap = await getDoc(doc(db, 'admins', uid));
@@ -150,6 +179,21 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
     let needsCommit = false;
 
     try {
+      const superSnap = await getDoc(doc(db, 'superadmins', uid));
+      if (!superSnap.exists()) {
+        batch.set(doc(db, 'superadmins', uid), {
+          uid,
+          email,
+          grantedBy: uid,
+          createdAt: serverTimestamp(),
+        });
+        needsCommit = true;
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, `superadmins/${uid}`);
+    }
+
+    try {
       const adminSnap = await getDoc(doc(db, 'admins', uid));
       if (!adminSnap.exists()) {
         batch.set(doc(db, 'admins', uid), {
@@ -168,7 +212,9 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
       batch.set(doc(db, 'members', uid), {
         uid,
         displayName,
-        role: 'Admin',
+        username: normalizeUsername(email.split('@')[0] || 'executive.director'),
+        role: 'Superadmin',
+        department: 'Executive',
         status: 'Active',
         grantedBy: uid,
         createdAt: serverTimestamp(),
@@ -179,9 +225,27 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
         id: uid,
         uid,
         displayName,
-        role: 'Admin',
+        username: normalizeUsername(email.split('@')[0] || 'executive.director'),
+        role: 'Superadmin',
+        department: 'Executive',
         status: 'Active',
         grantedBy: uid,
+      };
+    } else if (member.role !== 'Superadmin' || member.status !== 'Active') {
+      const nextDept = member.department || 'Executive';
+      batch.update(doc(db, 'members', uid), {
+        role: 'Superadmin',
+        department: nextDept,
+        status: 'Active',
+        grantedBy: uid,
+        updatedAt: serverTimestamp(),
+      });
+      needsCommit = true;
+      member = {
+        ...member,
+        role: 'Superadmin',
+        department: nextDept,
+        status: 'Active',
       };
     }
 
@@ -191,7 +255,9 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
         batch.set(doc(db, 'users', uid), {
           uid,
           displayName,
-          role: 'Admin',
+          username: normalizeUsername(email.split('@')[0] || 'executive.director'),
+          role: 'Superadmin',
+          department: 'Executive',
           status: 'Active',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -200,10 +266,21 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
           uid,
           email,
           phone: '',
-          department: 'Administration',
+          department: 'Executive',
           updatedAt: serverTimestamp(),
         });
         needsCommit = true;
+      } else {
+        const uData = userSnap.data() as { role?: string; department?: string; status?: string };
+        if (uData.role !== 'Superadmin' || uData.status !== 'Active') {
+          batch.update(doc(db, 'users', uid), {
+            role: 'Superadmin',
+            department: uData.department || 'Executive',
+            status: 'Active',
+            updatedAt: serverTimestamp(),
+          });
+          needsCommit = true;
+        }
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.GET, `users/${uid}`);
@@ -220,6 +297,7 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
     return {
       authorized: true,
       isAdmin: true,
+      isSuperadmin: true,
       member,
       accessRequest: null,
     };
@@ -227,28 +305,34 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
 
   // Non-bootstrap user
   if (member && member.status === 'Active') {
+    const resolvedSuperadmin = isSuperadminUser || member.role === 'Superadmin';
+    const resolvedAdmin = resolvedSuperadmin || isAdminUser || member.role === 'Admin';
     return {
       authorized: true,
-      isAdmin: isAdminUser || member.role === 'Admin',
+      isAdmin: resolvedAdmin,
+      isSuperadmin: resolvedSuperadmin,
       member,
       accessRequest: null,
     };
   }
 
-  // Check if user already submitted an access request
+  // Check if Google-verified user already submitted an access request
   let accessRequest: AccessRequest | null = null;
-  try {
-    const reqSnap = await getDoc(doc(db, 'access_requests', uid));
-    if (reqSnap.exists()) {
-      accessRequest = { id: reqSnap.id, ...(reqSnap.data() as Omit<AccessRequest, 'id'>) };
+  if (user.emailVerified) {
+    try {
+      const reqSnap = await getDoc(doc(db, 'access_requests', uid));
+      if (reqSnap.exists()) {
+        accessRequest = { id: reqSnap.id, ...(reqSnap.data() as Omit<AccessRequest, 'id'>) };
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, `access_requests/${uid}`);
     }
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, `access_requests/${uid}`);
   }
 
   return {
     authorized: false,
     isAdmin: false,
+    isSuperadmin: false,
     member,
     accessRequest,
   };
@@ -256,15 +340,21 @@ export async function bootstrapSessionUser(user: User): Promise<SessionBootstrap
 
 export async function submitAccessRequest(
   user: User,
-  requestedRole: 'Manager' | 'Operator' | 'User',
-  note: string
+  requestedRole: 'Admin' | 'Manager' | 'Operator' | 'QC' | 'User',
+  note: string,
+  department?: string
 ): Promise<AccessRequest> {
   const uid = user.uid;
+  const resolvedDept = clampStr(
+    department || DEFAULT_DEPARTMENT_BY_ROLE[requestedRole],
+    FIELD_LIMITS.category
+  );
   const payload = {
     uid,
     displayName: clampStr(user.displayName || user.email || 'User', FIELD_LIMITS.name),
     email: clampStr(user.email || '', FIELD_LIMITS.email),
     requestedRole,
+    department: resolvedDept,
     note: clampStr(note, 400),
     status: 'Pending' as const,
     createdAt: serverTimestamp(),
@@ -280,6 +370,7 @@ export async function submitAccessRequest(
         uid,
         displayName: payload.displayName,
         role: 'User',
+        department: resolvedDept,
         status: 'Active',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -288,7 +379,7 @@ export async function submitAccessRequest(
         uid,
         email: payload.email,
         phone: '',
-        department: '',
+        department: resolvedDept,
         updatedAt: serverTimestamp(),
       });
       await batch.commit();
@@ -303,6 +394,7 @@ export async function submitAccessRequest(
     displayName: payload.displayName,
     email: payload.email,
     requestedRole,
+    department: resolvedDept,
     note: payload.note,
     status: 'Pending',
   };
@@ -1152,10 +1244,32 @@ export async function loadAdminDirectory(): Promise<{
       getDocs(query(collection(db, 'audit_logs'), orderBy('createdAt', 'desc'), limit(100))),
     ]);
 
-    const users = usersSnap.docs.map((d) => ({
+    const rawUsers = usersSnap.docs.map((d) => ({
       id: d.id,
       ...(d.data() as Omit<UserDirectoryEntry, 'id'>),
     }));
+
+    const privateInfos = await Promise.allSettled(
+      rawUsers.map((u) => getDoc(doc(db, 'users', u.uid, 'private', 'info')))
+    );
+
+    const users = rawUsers.map((u, idx) => {
+      const res = privateInfos[idx];
+      if (res && res.status === 'fulfilled' && res.value.exists()) {
+        const priv = res.value.data() as { email?: string; phone?: string; department?: string };
+        return {
+          ...u,
+          email: u.email || priv.email || '',
+          phone: u.phone || priv.phone || '',
+          department: u.department || priv.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role],
+        };
+      }
+      return {
+        ...u,
+        department: u.department || DEFAULT_DEPARTMENT_BY_ROLE[u.role],
+      };
+    });
+
     const accessRequests = reqSnap.docs.map((d) => ({
       id: d.id,
       ...(d.data() as Omit<AccessRequest, 'id'>),
@@ -1171,22 +1285,172 @@ export async function loadAdminDirectory(): Promise<{
   }
 }
 
+export interface ProvisionWorkerInput {
+  displayName: string;
+  username: string;
+  workEmail?: string;
+  password: string;
+  role: UserRole;
+  department: string;
+}
+
+export async function provisionWorkerWithPassword(
+  adminUid: string,
+  adminName: string,
+  input: ProvisionWorkerInput
+): Promise<{ uid: string; loginEmail: string; username: string }> {
+  const cleanName = clampStr(input.displayName, FIELD_LIMITS.name);
+  const username = clampStr(normalizeUsername(input.username || cleanName), 60);
+  if (!username || username.length < 2) {
+    throw new Error('Enter a valid username (at least 2 letters or numbers).');
+  }
+  if (!input.password || input.password.length < 6) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+
+  const trimmedWorkEmail = (input.workEmail || '').trim().toLowerCase();
+  const loginEmail = clampStr(
+    trimmedWorkEmail || resolveLoginEmail(username),
+    FIELD_LIMITS.email
+  );
+  const department = clampStr(
+    input.department || DEFAULT_DEPARTMENT_BY_ROLE[input.role],
+    FIELD_LIMITS.category
+  );
+
+  const secondaryAuth = await getProvisionerAuth();
+  let newUid = '';
+
+  try {
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, loginEmail, input.password);
+    newUid = cred.user.uid;
+    await updateProfile(cred.user, { displayName: cleanName }).catch(() => undefined);
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (code === 'auth/email-already-in-use') {
+      throw new Error(
+        `An account already exists for "${loginEmail}". Choose another username or email.`
+      );
+    }
+    if (code === 'auth/weak-password') {
+      throw new Error('Password is too weak. Use at least 6 characters.');
+    }
+    if (code === 'auth/invalid-email') {
+      throw new Error('The username or email address format is invalid.');
+    }
+    if (code === 'auth/operation-not-allowed') {
+      throw new Error(
+        'Email/Password login is disabled in Firebase Console. Enable Authentication -> Sign-in method -> Email/Password first.'
+      );
+    }
+    throw err instanceof Error ? err : new Error('Failed to create worker authentication account.');
+  } finally {
+    await signOut(secondaryAuth).catch(() => undefined);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'members', newUid), {
+    uid: newUid,
+    displayName: cleanName,
+    username,
+    role: input.role,
+    department,
+    status: 'Active',
+    grantedBy: adminUid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'users', newUid), {
+    uid: newUid,
+    displayName: cleanName,
+    username,
+    role: input.role,
+    department,
+    status: 'Active',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'users', newUid, 'private', 'info'), {
+    uid: newUid,
+    email: loginEmail,
+    phone: '',
+    department,
+    updatedAt: serverTimestamp(),
+  });
+
+  if (input.role === 'Admin' || input.role === 'Superadmin') {
+    batch.set(doc(db, 'admins', newUid), {
+      uid: newUid,
+      email: loginEmail,
+      grantedBy: adminUid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  if (input.role === 'Superadmin') {
+    batch.set(doc(db, 'superadmins', newUid), {
+      uid: newUid,
+      email: loginEmail,
+      grantedBy: adminUid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  const audId = newId('aud');
+  batch.set(doc(db, 'audit_logs', audId), {
+    workspaceId: WORKSPACE_ID,
+    actorUid: adminUid,
+    actorName: clampStr(adminName, FIELD_LIMITS.name),
+    action: 'ROLE_CHANGE',
+    entityType: 'User',
+    entityId: newUid,
+    summary: `Assigned login @${username} (${loginEmail}) for ${cleanName} as ${input.role} [${department}]`,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `members/${newUid}`);
+  }
+
+  return { uid: newUid, loginEmail, username };
+}
+
 export async function approveOrUpdateMemberRole(
   adminUid: string,
   adminName: string,
-  targetUser: { uid: string; displayName: string; email?: string },
+  targetUser: { uid: string; displayName: string; email?: string; username?: string },
   role: UserRole,
   status: 'Active' | 'Suspended',
-  fromRequest?: boolean
+  fromRequest?: boolean,
+  department?: string
 ): Promise<void> {
   const batch = writeBatch(db);
   const memberRef = doc(db, 'members', targetUser.uid);
-  const memberSnap = await getDoc(memberRef);
+  const resolvedDept = clampStr(
+    department || DEFAULT_DEPARTMENT_BY_ROLE[role],
+    FIELD_LIMITS.category
+  );
+
+  const [memberSnap, adminSnap, superSnap, privSnap] = await Promise.all([
+    getDoc(memberRef),
+    getDoc(doc(db, 'admins', targetUser.uid)),
+    getDoc(doc(db, 'superadmins', targetUser.uid)),
+    getDoc(doc(db, 'users', targetUser.uid, 'private', 'info')),
+  ]);
 
   if (memberSnap.exists()) {
     batch.update(memberRef, {
       displayName: clampStr(targetUser.displayName, FIELD_LIMITS.name),
+      ...(targetUser.username ? { username: clampStr(targetUser.username, 60) } : {}),
       role,
+      department: resolvedDept,
       status,
       grantedBy: adminUid,
       updatedAt: serverTimestamp(),
@@ -1195,7 +1459,9 @@ export async function approveOrUpdateMemberRole(
     batch.set(memberRef, {
       uid: targetUser.uid,
       displayName: clampStr(targetUser.displayName, FIELD_LIMITS.name),
+      ...(targetUser.username ? { username: clampStr(targetUser.username, 60) } : {}),
       role,
+      department: resolvedDept,
       status,
       grantedBy: adminUid,
       createdAt: serverTimestamp(),
@@ -1206,20 +1472,41 @@ export async function approveOrUpdateMemberRole(
   batch.update(doc(db, 'users', targetUser.uid), {
     displayName: clampStr(targetUser.displayName, FIELD_LIMITS.name),
     role,
+    department: resolvedDept,
     status,
     updatedAt: serverTimestamp(),
   });
 
-  if (role === 'Admin' && status === 'Active') {
-    const adminSnap = await getDoc(doc(db, 'admins', targetUser.uid));
-    if (!adminSnap.exists()) {
-      batch.set(doc(db, 'admins', targetUser.uid), {
-        uid: targetUser.uid,
-        email: clampStr(targetUser.email || 'admin@workspace.local', FIELD_LIMITS.email),
-        grantedBy: adminUid,
-        createdAt: serverTimestamp(),
-      });
-    }
+  if (privSnap.exists()) {
+    batch.update(doc(db, 'users', targetUser.uid, 'private', 'info'), {
+      department: resolvedDept,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  const shouldBeAdmin = status === 'Active' && (role === 'Admin' || role === 'Superadmin');
+  const shouldBeSuperadmin = status === 'Active' && role === 'Superadmin';
+
+  if (shouldBeAdmin && !adminSnap.exists()) {
+    batch.set(doc(db, 'admins', targetUser.uid), {
+      uid: targetUser.uid,
+      email: clampStr(targetUser.email || 'admin@erp.plant', FIELD_LIMITS.email),
+      grantedBy: adminUid,
+      createdAt: serverTimestamp(),
+    });
+  } else if (!shouldBeAdmin && adminSnap.exists() && targetUser.uid !== adminUid) {
+    batch.delete(doc(db, 'admins', targetUser.uid));
+  }
+
+  if (shouldBeSuperadmin && !superSnap.exists()) {
+    batch.set(doc(db, 'superadmins', targetUser.uid), {
+      uid: targetUser.uid,
+      email: clampStr(targetUser.email || 'superadmin@erp.plant', FIELD_LIMITS.email),
+      grantedBy: adminUid,
+      createdAt: serverTimestamp(),
+    });
+  } else if (!shouldBeSuperadmin && superSnap.exists() && targetUser.uid !== adminUid) {
+    batch.delete(doc(db, 'superadmins', targetUser.uid));
   }
 
   if (fromRequest) {
@@ -1237,7 +1524,7 @@ export async function approveOrUpdateMemberRole(
     action: 'ROLE_CHANGE',
     entityType: 'User',
     entityId: targetUser.uid,
-    summary: `Set ${targetUser.displayName} role=${role}, status=${status}`,
+    summary: `Set ${targetUser.displayName} role=${role}, dept=${resolvedDept}, status=${status}`,
     createdAt: serverTimestamp(),
   });
 
@@ -1246,6 +1533,79 @@ export async function approveOrUpdateMemberRole(
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `members/${targetUser.uid}`);
   }
+}
+
+export async function removeWorkspaceMember(
+  adminUid: string,
+  adminName: string,
+  targetUser: { uid: string; displayName: string }
+): Promise<void> {
+  if (targetUser.uid === adminUid) {
+    throw new Error('You cannot remove your own Executive Director account.');
+  }
+
+  const [memberSnap, userSnap, privSnap, adminSnap, superSnap] = await Promise.all([
+    getDoc(doc(db, 'members', targetUser.uid)),
+    getDoc(doc(db, 'users', targetUser.uid)),
+    getDoc(doc(db, 'users', targetUser.uid, 'private', 'info')),
+    getDoc(doc(db, 'admins', targetUser.uid)),
+    getDoc(doc(db, 'superadmins', targetUser.uid)),
+  ]);
+
+  const batch = writeBatch(db);
+  if (memberSnap.exists()) batch.delete(doc(db, 'members', targetUser.uid));
+  if (adminSnap.exists()) batch.delete(doc(db, 'admins', targetUser.uid));
+  if (superSnap.exists()) batch.delete(doc(db, 'superadmins', targetUser.uid));
+  if (privSnap.exists()) batch.delete(doc(db, 'users', targetUser.uid, 'private', 'info'));
+  if (userSnap.exists()) batch.delete(doc(db, 'users', targetUser.uid));
+
+  const audId = newId('aud');
+  batch.set(doc(db, 'audit_logs', audId), {
+    workspaceId: WORKSPACE_ID,
+    actorUid: adminUid,
+    actorName: clampStr(adminName, FIELD_LIMITS.name),
+    action: 'ROLE_CHANGE',
+    entityType: 'User',
+    entityId: targetUser.uid,
+    summary: `Removed ${targetUser.displayName} from workspace access directory`,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `members/${targetUser.uid}`);
+  }
+}
+
+export async function sendWorkerPasswordReset(emailOrUsername: string): Promise<string> {
+  const resolved = resolveLoginEmail(emailOrUsername);
+  if (!resolved) {
+    throw new Error('Enter a valid email address.');
+  }
+  if (isInternalPlantEmail(resolved)) {
+    throw new Error(
+      `Account "${resolved}" uses an internal plant username without an external email inbox. Ask the Executive Director to suspend it or create a new username.`
+    );
+  }
+  await sendPasswordResetEmail(auth, resolved);
+  return resolved;
+}
+
+export async function changeOwnPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  const currentUser = auth.currentUser;
+  if (!currentUser || !currentUser.email) {
+    throw new Error('No active password session found.');
+  }
+  if (!newPassword || newPassword.length < 6) {
+    throw new Error('New password must be at least 6 characters.');
+  }
+  const cred = EmailAuthProvider.credential(currentUser.email, currentPassword);
+  await reauthenticateWithCredential(currentUser, cred);
+  await updatePassword(currentUser, newPassword);
 }
 
 export async function rejectAccessRequest(uid: string): Promise<void> {

@@ -32,6 +32,7 @@ export interface NavItemConfig {
   label: string;
   icon: typeof LayoutDashboard;
   adminOnly?: boolean;
+  superadminOnly?: boolean;
   crud?: CrudModuleKey;
 }
 

@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type UserRole = 'Admin' | 'Manager' | 'Operator' | 'User';
+export type UserRole = 'Superadmin' | 'Admin' | 'Manager' | 'Operator' | 'QC' | 'User';
 export type MemberStatus = 'Active' | 'Suspended';
 export type MachineStatus = 'Active' | 'Under Maintenance' | 'Inactive' | 'Decommissioned';
 export type ItemType = 'RAW' | 'WIP' | 'FINISHED' | 'CONSUMABLE';
@@ -49,7 +49,9 @@ export interface WorkspaceMember {
   id: string;
   uid: string;
   displayName: string;
+  username?: string;
   role: UserRole;
+  department?: string;
   status: MemberStatus;
   grantedBy: string;
   createdAt?: Timestamp;
@@ -60,6 +62,7 @@ export interface UserDirectoryEntry {
   id: string;
   uid: string;
   displayName: string;
+  username?: string;
   role: UserRole;
   status: MemberStatus;
   email?: string;
@@ -73,7 +76,8 @@ export interface AccessRequest {
   uid: string;
   displayName: string;
   email: string;
-  requestedRole: 'Manager' | 'Operator' | 'User';
+  requestedRole: 'Admin' | 'Manager' | 'Operator' | 'QC' | 'User';
+  department?: string;
   note?: string;
   status: 'Pending' | 'Approved' | 'Rejected';
   createdAt?: Timestamp;

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { CheckCircle2, Download, Pencil, Trash2, Wrench, X } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { AnalyticsView } from './components/AnalyticsView';
@@ -26,22 +32,32 @@ import { TopBar, type NotificationItem } from './components/TopBar';
 import { formatCurrency } from './lib/constraints';
 import { auth, googleProvider, testConnection } from './lib/firebase';
 import { ALL_MODULES_FLAT, MODULE_META } from './lib/navigation';
+import {
+  canAccessModule,
+  canDeleteRecords,
+  canMutateModule,
+  resolveLoginEmail,
+  ROLE_LABELS,
+} from './lib/permissions';
 import { computeDashboardAnalytics } from './services/analyticsService';
 import {
   addManageListItem,
   appendAuditLog,
   approveOrUpdateMemberRole,
   bootstrapSessionUser,
+  changeOwnPassword,
   completeOrderWithBomStock,
   deleteEntityRecord,
   ensureDefaultListsForAdmin,
   loadAdminDirectory,
   loadErpDataset,
   logMachineMaintenance,
+  provisionWorkerWithPassword,
   receivePurchaseToStock,
   recordInventoryTransaction,
   rejectAccessRequest,
   removeManageListItem,
+  removeWorkspaceMember,
   saveBomRecipe,
   saveCompanyProfile,
   saveEmployee,
@@ -53,6 +69,7 @@ import {
   saveQualityControl,
   saveSupplier,
   seedSampleManufacturingData,
+  sendWorkerPasswordReset,
   submitAccessRequest,
 } from './services/erpService';
 import { downloadPlantBackupJson, exportRowsToExcel } from './services/excelService';
@@ -105,6 +122,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperadmin, setIsSuperadmin] = useState(false);
   const [member, setMember] = useState<WorkspaceMember | null>(null);
   const [accessRequest, setAccessRequest] = useState<AccessRequest | null>(null);
 
@@ -220,6 +238,7 @@ export default function App() {
       if (!firebaseUser) {
         setAuthorized(false);
         setIsAdmin(false);
+        setIsSuperadmin(false);
         setMember(null);
         setAccessRequest(null);
         setDataset(EMPTY_DATASET);
@@ -232,6 +251,7 @@ export default function App() {
         const res = await bootstrapSessionUser(firebaseUser);
         setAuthorized(res.authorized);
         setIsAdmin(res.isAdmin);
+        setIsSuperadmin(res.isSuperadmin);
         setMember(res.member);
         setAccessRequest(res.accessRequest);
         if (res.authorized) {
@@ -244,10 +264,25 @@ export default function App() {
     return unsub;
   }, [refreshData]);
 
+  const userRole: UserRole = isSuperadmin
+    ? 'Superadmin'
+    : isAdmin
+      ? 'Admin'
+      : member?.role || 'User';
+
+  useEffect(() => {
+    if (authorized && !canAccessModule(userRole, activeModule)) {
+      setActiveModule('dashboard');
+    }
+  }, [authorized, userRole, activeModule]);
+
   const analytics = useMemo(() => computeDashboardAnalytics(dataset), [dataset]);
   const currency = dataset.company?.currency || '₦';
   const actorName = member?.displayName || user?.displayName || user?.email || 'User';
-  const roleLabel = isAdmin ? 'Admin' : member?.role || 'Member';
+  const roleLabel = `${ROLE_LABELS[userRole] || userRole}${member?.department ? ` · ${member.department}` : ''}`;
+  const isPasswordSession = Boolean(
+    user?.providerData?.some((p) => p.providerId === 'password')
+  );
 
   const stockByItemId = useMemo(() => {
     const m = new Map<string, (typeof analytics.stockSummaries)[number]>();
@@ -298,12 +333,20 @@ export default function App() {
   }, [analytics.anomalies, analytics.pendingQcOrders, pendingRequests, isAdmin]);
 
   const openCreateModal = (mod: CrudModuleKey) => {
+    if (!canMutateModule(userRole, mod)) {
+      notify('Your role has read-only access to this module.', 'info');
+      return;
+    }
     setModalModule(mod);
     setEditingRecord(null);
     setModalOpen(true);
   };
 
   const openEditModal = (mod: CrudModuleKey, row: Record<string, unknown>) => {
+    if (!canMutateModule(userRole, mod)) {
+      notify('Your role has read-only access to this module.', 'info');
+      return;
+    }
     setModalModule(mod);
     setEditingRecord(row);
     setModalOpen(true);
@@ -605,12 +648,20 @@ export default function App() {
         onGoogleSignIn={async () => {
           await signInWithPopup(auth, googleProvider);
         }}
+        onPasswordSignIn={async (identifier, password) => {
+          const email = resolveLoginEmail(identifier);
+          if (!email) {
+            throw new Error('Enter a valid username or email address.');
+          }
+          await signInWithEmailAndPassword(auth, email, password);
+        }}
+        onPasswordReset={(identifier) => sendWorkerPasswordReset(identifier)}
         onSignOut={async () => {
           await signOut(auth);
         }}
-        onSubmitRequest={async (role, note) => {
+        onSubmitRequest={async (role, note, department) => {
           if (!user) return;
-          const req = await submitAccessRequest(user, role, note);
+          const req = await submitAccessRequest(user, role, note, department);
           setAccessRequest(req);
         }}
       />
@@ -1052,7 +1103,7 @@ export default function App() {
     lockNonAdmin = false
   ) => (
     <>
-      {(!lockNonAdmin || isAdmin) && (
+      {canMutateModule(userRole, mod) && (!lockNonAdmin || isAdmin) && (
         <button
           type="button"
           onClick={() => openEditModal(mod, row)}
@@ -1062,7 +1113,7 @@ export default function App() {
           <Pencil className="w-3.5 h-3.5" />
         </button>
       )}
-      {isAdmin && (
+      {canDeleteRecords(userRole) && (
         <button
           type="button"
           onClick={() => setConfirmDelete({ col, id, label })}
@@ -1092,7 +1143,7 @@ export default function App() {
         <Sidebar
           activeModule={activeModule}
           collapsed={sidebarCollapsed}
-          isAdmin={isAdmin}
+          userRole={userRole}
           companyName={dataset.company?.name}
           companyLogoDataUrl={dataset.company?.logoDataUrl}
           actorName={actorName}
@@ -1111,7 +1162,7 @@ export default function App() {
             <Sidebar
               activeModule={activeModule}
               collapsed={false}
-              isAdmin={isAdmin}
+              userRole={userRole}
               companyName={dataset.company?.name}
               companyLogoDataUrl={dataset.company?.logoDataUrl}
               actorName={actorName}
@@ -1135,6 +1186,7 @@ export default function App() {
         <TopBar
           activeModule={activeModule}
           isAdmin={isAdmin}
+          userRole={userRole}
           actorName={actorName}
           userEmail={user.email}
           roleLabel={roleLabel}
@@ -1220,8 +1272,12 @@ export default function App() {
               statusOptions={['Pending', 'In Progress', 'Completed', 'On Hold', 'Cancelled']}
               emptyTitle="No production orders yet"
               emptyDescription="Schedule your first production batch to track machine allocation, plan attainment, and material consumption."
-              emptyActionLabel="Create Production Order"
-              onEmptyAction={() => openCreateModal('production-orders')}
+              emptyActionLabel={canMutateModule(userRole, 'production-orders') ? 'Create Production Order' : undefined}
+              onEmptyAction={
+                canMutateModule(userRole, 'production-orders')
+                  ? () => openCreateModal('production-orders')
+                  : undefined
+              }
               onBulkExport={(sel) => {
                 exportOrdersList(sel);
                 notify(`Exported ${sel.length} production orders`);
@@ -1255,7 +1311,9 @@ export default function App() {
               }}
               rowActions={(r) => (
                 <>
-                  {r.status !== 'Completed' && r.status !== 'Cancelled' && (
+                  {canMutateModule(userRole, 'production-orders') &&
+                    r.status !== 'Completed' &&
+                    r.status !== 'Cancelled' && (
                     <button
                       type="button"
                       onClick={async () => {
@@ -1298,6 +1356,7 @@ export default function App() {
               items={dataset.items}
               analytics={analytics}
               isAdmin={isAdmin}
+              canMutate={canMutateModule(userRole, 'bom')}
               onAddRecipe={async (recipe) => {
                 await saveBomRecipe(user.uid, actorName, recipe);
                 await refreshData(user.uid, isAdmin);
@@ -1348,8 +1407,12 @@ export default function App() {
               statusOptions={['IN', 'OUT', 'ADJUST']}
               emptyTitle="No inventory movements yet"
               emptyDescription="Post IN receipts, OUT production issues, or cycle count adjustments to maintain an immutable stock ledger."
-              emptyActionLabel="Log Stock Movement"
-              onEmptyAction={() => openCreateModal('inventory')}
+              emptyActionLabel={canMutateModule(userRole, 'inventory') ? 'Log Stock Movement' : undefined}
+              onEmptyAction={
+                canMutateModule(userRole, 'inventory')
+                  ? () => openCreateModal('inventory')
+                  : undefined
+              }
               onBulkExport={(sel) => {
                 exportInventoryList(sel);
                 notify(`Exported ${sel.length} stock movements`);
@@ -1402,8 +1465,12 @@ export default function App() {
               statusOptions={['Pass', 'Fail']}
               emptyTitle="No quality inspections logged"
               emptyDescription="Record batch inspections to compute First Pass Yield and Pareto root-cause breakdowns."
-              emptyActionLabel="Log QC Inspection"
-              onEmptyAction={() => openCreateModal('quality-control')}
+              emptyActionLabel={canMutateModule(userRole, 'quality-control') ? 'Log QC Inspection' : undefined}
+              onEmptyAction={
+                canMutateModule(userRole, 'quality-control')
+                  ? () => openCreateModal('quality-control')
+                  : undefined
+              }
               onBulkExport={(sel) => {
                 exportQcList(sel);
                 notify(`Exported ${sel.length} QC inspections`);
@@ -1464,8 +1531,12 @@ export default function App() {
               statusOptions={['RAW', 'WIP', 'FINISHED', 'CONSUMABLE']}
               emptyTitle="No catalog items yet"
               emptyDescription="Create raw material, WIP, and finished goods SKUs to power perpetual stock tracking and BOMs."
-              emptyActionLabel="Add Catalog Item"
-              onEmptyAction={() => openCreateModal('items')}
+              emptyActionLabel={canMutateModule(userRole, 'items') ? 'Add Catalog Item' : undefined}
+              onEmptyAction={
+                canMutateModule(userRole, 'items')
+                  ? () => openCreateModal('items')
+                  : undefined
+              }
               onBulkExport={(sel) => {
                 exportItemsList(sel);
                 notify(`Exported ${sel.length} catalog SKUs`);
@@ -1524,8 +1595,12 @@ export default function App() {
               statusOptions={['Active', 'Under Maintenance', 'Inactive', 'Decommissioned']}
               emptyTitle="No machines registered"
               emptyDescription="Register shop-floor equipment to monitor daily unit capacity and preventive maintenance schedules."
-              emptyActionLabel="Add Machine"
-              onEmptyAction={() => openCreateModal('machines')}
+              emptyActionLabel={canMutateModule(userRole, 'machines') ? 'Add Machine' : undefined}
+              onEmptyAction={
+                canMutateModule(userRole, 'machines')
+                  ? () => openCreateModal('machines')
+                  : undefined
+              }
               onBulkExport={(sel) => {
                 exportMachinesList(sel);
                 notify(`Exported ${sel.length} machines`);
@@ -1553,15 +1628,17 @@ export default function App() {
               }}
               rowActions={(r) => (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => setMaintTarget({ id: r.id, machineName: r.machineName })}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#B47B09] dark:text-[#F3C64F] bg-[#FEF9E7] dark:bg-[#422006]/40 border border-[#F3C64F]/60 dark:border-[#D49A1A]/40 hover:bg-[#FEF3C7] dark:hover:bg-[#422006]/70 rounded whitespace-nowrap"
-                    title="Log maintenance service"
-                  >
-                    <Wrench className="w-3 h-3" />
-                    Service
-                  </button>
+                  {canMutateModule(userRole, 'machines') && (
+                    <button
+                      type="button"
+                      onClick={() => setMaintTarget({ id: r.id, machineName: r.machineName })}
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#B47B09] dark:text-[#F3C64F] bg-[#FEF9E7] dark:bg-[#422006]/40 border border-[#F3C64F]/60 dark:border-[#D49A1A]/40 hover:bg-[#FEF3C7] dark:hover:bg-[#422006]/70 rounded whitespace-nowrap"
+                      title="Log maintenance service"
+                    >
+                      <Wrench className="w-3 h-3" />
+                      Service
+                    </button>
+                  )}
                   {renderEditDelete(
                     'machines',
                     r.id,
@@ -1806,7 +1883,7 @@ export default function App() {
               }
               rowActions={(r) => (
                 <>
-                  {!r.receivedToInventory && (
+                  {canMutateModule(userRole, 'purchases') && !r.receivedToInventory && (
                     <button
                       type="button"
                       onClick={async () => {
@@ -1927,25 +2004,41 @@ export default function App() {
               users={adminUsers}
               accessRequests={pendingRequests}
               currentUid={user.uid}
-              onUpdateMember={async (target, role: UserRole, status) => {
+              isSuperadmin={isSuperadmin}
+              isPasswordSession={isPasswordSession}
+              onProvisionWorker={async (input) => {
+                const created = await provisionWorkerWithPassword(user.uid, actorName, input);
+                await refreshData(user.uid, isAdmin);
+                notify(`Assigned login @${created.username} (${input.role})`);
+                return created;
+              }}
+              onUpdateMember={async (target, role: UserRole, status, department) => {
                 await approveOrUpdateMemberRole(
                   user.uid,
                   actorName,
-                  { uid: target.uid, displayName: target.displayName, email: target.email },
+                  {
+                    uid: target.uid,
+                    displayName: target.displayName,
+                    email: target.email,
+                    username: target.username,
+                  },
                   role,
-                  status
+                  status,
+                  false,
+                  department
                 );
                 await refreshData(user.uid, isAdmin);
                 notify(`Updated access for ${target.displayName}`);
               }}
-              onApproveRequest={async (req, role: UserRole) => {
+              onApproveRequest={async (req, role: UserRole, department) => {
                 await approveOrUpdateMemberRole(
                   user.uid,
                   actorName,
                   { uid: req.uid, displayName: req.displayName, email: req.email },
                   role,
                   'Active',
-                  true
+                  true,
+                  department
                 );
                 await refreshData(user.uid, isAdmin);
                 notify(`Approved ${req.displayName}`);
@@ -1955,10 +2048,27 @@ export default function App() {
                 await refreshData(user.uid, isAdmin);
                 notify('Access request rejected', 'info');
               }}
+              onRemoveMember={async (target) => {
+                await removeWorkspaceMember(user.uid, actorName, {
+                  uid: target.uid,
+                  displayName: target.displayName,
+                });
+                await refreshData(user.uid, isAdmin);
+                notify(`Removed ${target.displayName} from workspace`, 'info');
+              }}
+              onSendPasswordReset={async (emailOrUsername) => {
+                const sentTo = await sendWorkerPasswordReset(emailOrUsername);
+                notify(`Password reset email sent to ${sentTo}`);
+                return sentTo;
+              }}
+              onChangeOwnPassword={async (curPw, newPw) => {
+                await changeOwnPassword(curPw, newPw);
+                notify('Your sign-in password was updated');
+              }}
             />
           )}
 
-          {activeModule === 'company' && (
+          {activeModule === 'company' && isAdmin && (
             <CompanySettingsView
               company={dataset.company}
               isAdmin={isAdmin}
@@ -1970,7 +2080,7 @@ export default function App() {
             />
           )}
 
-          {activeModule === 'manage-list' && (
+          {activeModule === 'manage-list' && isAdmin && (
             <ManageListsView
               items={dataset.manageLists}
               isAdmin={isAdmin}
@@ -2000,7 +2110,7 @@ export default function App() {
       {/* Global Command Palette */}
       <CommandPalette
         open={commandOpen}
-        isAdmin={isAdmin}
+        userRole={userRole}
         dataset={dataset}
         modules={ALL_MODULES_FLAT}
         onClose={() => setCommandOpen(false)}
@@ -2019,7 +2129,10 @@ export default function App() {
         fields={drawerData?.fields || []}
         onClose={() => setDrawerData(null)}
         onEdit={
-          drawerData?.editMod && drawerData?.rawRow && (!drawerData.lockEdit || isAdmin)
+          drawerData?.editMod &&
+          drawerData?.rawRow &&
+          canMutateModule(userRole, drawerData.editMod) &&
+          (!drawerData.lockEdit || isAdmin)
             ? () => openEditModal(drawerData.editMod!, drawerData.rawRow!)
             : undefined
         }

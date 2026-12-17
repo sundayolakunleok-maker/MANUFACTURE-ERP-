@@ -2,12 +2,22 @@ import { useState } from 'react';
 import {
   ArrowRight,
   Clock,
+  Eye,
+  EyeOff,
   Factory,
+  KeyRound,
   Layers,
   LogOut,
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react';
+import { ACTIVE_FIREBASE_PROJECT_ID } from '../lib/firebase';
+import {
+  DEFAULT_DEPARTMENT_BY_ROLE,
+  isInternalPlantEmail,
+  PLANT_DEPARTMENTS,
+  resolveLoginEmail,
+} from '../lib/permissions';
 import type { User } from 'firebase/auth';
 import type { AccessRequest } from '../types/erp';
 
@@ -17,8 +27,14 @@ interface AuthGateProps {
   accessRequest: AccessRequest | null;
   isSuspended: boolean;
   onGoogleSignIn: () => Promise<void>;
+  onPasswordSignIn: (usernameOrEmail: string, password: string) => Promise<void>;
+  onPasswordReset: (usernameOrEmail: string) => Promise<string>;
   onSignOut: () => Promise<void>;
-  onSubmitRequest: (role: 'Manager' | 'Operator' | 'User', note: string) => Promise<void>;
+  onSubmitRequest: (
+    role: 'Admin' | 'Manager' | 'Operator' | 'QC' | 'User',
+    note: string,
+    department: string
+  ) => Promise<void>;
 }
 
 const HERO_IMAGE = '/src/assets/images/auth_plant_hero_1797427339286.jpg';
@@ -52,14 +68,29 @@ export function AuthGate({
   accessRequest,
   isSuspended,
   onGoogleSignIn,
+  onPasswordSignIn,
+  onPasswordReset,
   onSignOut,
   onSubmitRequest,
 }: AuthGateProps) {
-  const [requestedRole, setRequestedRole] = useState<'Manager' | 'Operator' | 'User'>('Operator');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [infoMsg, setInfoMsg] = useState('');
+
+  const [requestedRole, setRequestedRole] = useState<
+    'Admin' | 'Manager' | 'Operator' | 'QC' | 'User'
+  >('Operator');
+  const [department, setDepartment] = useState<string>(DEFAULT_DEPARTMENT_BY_ROLE.Operator);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [unauthorizedHost, setUnauthorizedHost] = useState('');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const resolvedPreview = identifier.trim() ? resolveLoginEmail(identifier) : '';
 
   if (authLoading) {
     return (
@@ -141,52 +172,253 @@ export function AuthGate({
         </div>
 
         {/* Right Sign-In Column */}
-        <div className="lg:col-span-5 flex items-center justify-center p-8 sm:p-12 bg-[#F6F8FC] dark:bg-[#0A1526]">
-          <div className="w-full max-w-md bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-2xl p-8 sm:p-10 shadow-[0_1px_3px_rgba(15,45,92,0.06)] space-y-7">
-            <div className="space-y-2">
+        <div className="lg:col-span-5 flex items-center justify-center p-6 sm:p-10 bg-[#F6F8FC] dark:bg-[#0A1526]">
+          <div className="w-full max-w-md bg-white dark:bg-[#101F36] border border-[#DCE5F2] dark:border-[#1E3356] rounded-2xl p-7 sm:p-9 shadow-[0_1px_3px_rgba(15,45,92,0.06)] space-y-6">
+            <div className="space-y-1.5">
               <h2 className="font-display text-2xl font-bold text-[#0F2442] dark:text-white tracking-tight">
-                Sign in to Plant Workspace
+                {resetMode ? 'Reset Worker Password' : 'Sign in to Plant Workspace'}
               </h2>
-              <p className="text-sm text-[#5B6B84] dark:text-blue-200 leading-relaxed">
-                Authenticate with your Google workspace account to access shop-floor schedules, stock ledgers, and plant reports.
+              <p className="text-xs sm:text-sm text-[#5B6B84] dark:text-blue-200 leading-relaxed">
+                {resetMode
+                  ? 'Enter your work email address to receive a password reset link.'
+                  : 'Sign in with your Executive Director assigned username & password, or continue with Google.'}
               </p>
             </div>
 
             {errorMsg && (
-              <div className="text-xs text-[#D94848] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-rose-950/40 border border-[#FCA5A5] rounded-lg px-3.5 py-2.5">
-                {errorMsg}
+              <div className="text-xs text-[#D94848] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#7F1D1D]/25 border border-[#FCA5A5] dark:border-[#F06262]/40 rounded-lg px-3.5 py-2.5 space-y-1.5">
+                <p className="font-semibold">{errorMsg}</p>
+                {unauthorizedHost && (
+                  <p className="text-[11px] leading-relaxed text-[#0F2442] dark:text-blue-100">
+                    Add <span className="font-mono font-semibold">{unauthorizedHost}</span> under{' '}
+                    <span className="font-semibold">
+                      Firebase Console ({ACTIVE_FIREBASE_PROJECT_ID}) &rarr; Authentication &rarr; Settings &rarr; Authorized domains
+                    </span>
+                    , or set your own <span className="font-mono">VITE_FIREBASE_*</span> variables in Vercel.
+                  </p>
+                )}
               </div>
             )}
+
+            {infoMsg && (
+              <div className="text-xs text-[#0F2D5C] dark:text-[#F3C64F] bg-[#FEF9E7] dark:bg-[#422006]/35 border border-[#D49A1A]/40 rounded-lg px-3.5 py-2.5">
+                {infoMsg}
+              </div>
+            )}
+
+            {resetMode ? (
+              <form
+                className="space-y-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setErrorMsg('');
+                  setInfoMsg('');
+                  setSigningIn(true);
+                  try {
+                    const sentTo = await onPasswordReset(identifier);
+                    setInfoMsg(`Password reset email sent to ${sentTo}. Check your inbox.`);
+                    setResetMode(false);
+                  } catch (err) {
+                    setErrorMsg(
+                      err instanceof Error ? err.message : 'Unable to send password reset email.'
+                    );
+                  } finally {
+                    setSigningIn(false);
+                  }
+                }}
+              >
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[#0F2442] dark:text-slate-200">
+                    Work Email or Username
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="worker@company.com or username"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={signingIn}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-xl whitespace-nowrap"
+                  >
+                    {signingIn ? 'Sending...' : 'Send Reset Link'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetMode(false);
+                      setErrorMsg('');
+                    }}
+                    className="px-4 py-2.5 text-xs font-semibold text-[#0F2442] dark:text-slate-200 border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#F6F8FC] dark:hover:bg-[#162947] rounded-xl"
+                  >
+                    Back
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form
+                className="space-y-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setErrorMsg('');
+                  setInfoMsg('');
+                  setUnauthorizedHost('');
+                  setSigningIn(true);
+                  try {
+                    await onPasswordSignIn(identifier, password);
+                  } catch (err) {
+                    const errCode =
+                      typeof err === 'object' && err !== null && 'code' in err
+                        ? String((err as { code?: unknown }).code || '')
+                        : '';
+                    if (
+                      errCode === 'auth/invalid-credential' ||
+                      errCode === 'auth/wrong-password' ||
+                      errCode === 'auth/user-not-found'
+                    ) {
+                      setErrorMsg('Invalid username/email or password. Verify credentials with the Executive Director.');
+                    } else if (errCode === 'auth/operation-not-allowed') {
+                      setErrorMsg(
+                        'Email/Password sign-in is disabled in Firebase Console. Ask your Superadmin to enable Authentication -> Sign-in method -> Email/Password.'
+                      );
+                    } else if (errCode === 'auth/too-many-requests') {
+                      setErrorMsg('Too many failed attempts. Wait a moment or reset your password.');
+                    } else {
+                      setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in');
+                    }
+                  } finally {
+                    setSigningIn(false);
+                  }
+                }}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-[#0F2442] dark:text-slate-200">
+                      Username or Work Email
+                    </label>
+                    {resolvedPreview && !identifier.includes('@') && (
+                      <span className="text-[11px] font-mono text-[#5B6B84] dark:text-blue-300 truncate max-w-48">
+                        {resolvedPreview}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    autoComplete="username"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="e.g. chidi.cnc or chidi@plant.com"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white placeholder:text-[#5B6B84]/70 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-[#0F2442] dark:text-slate-200">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetMode(true);
+                        setErrorMsg('');
+                        setInfoMsg('');
+                      }}
+                      className="text-[11px] font-semibold text-[#1D4ED8] dark:text-[#F3C64F] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter worker password"
+                      className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-white placeholder:text-[#5B6B84]/70 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5B6B84] hover:text-[#0F2442] dark:hover:text-white"
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={signingIn}
+                  className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-2.5 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:bg-[#0F2D5C] disabled:opacity-50 rounded-xl transition-colors whitespace-nowrap"
+                >
+                  <KeyRound className="w-4 h-4 text-[#F3C64F] shrink-0" />
+                  <span>{signingIn ? 'Signing in...' : 'Sign in with Credentials'}</span>
+                </button>
+              </form>
+            )}
+
+            <div className="relative flex items-center py-0.5">
+              <div className="flex-1 border-t border-[#DCE5F2] dark:border-[#1E3356]" />
+              <span className="px-3 text-[11px] font-medium uppercase tracking-wider text-[#5B6B84] dark:text-slate-400">
+                Or Executive / Workspace SSO
+              </span>
+              <div className="flex-1 border-t border-[#DCE5F2] dark:border-[#1E3356]" />
+            </div>
 
             <button
               type="button"
               onClick={async () => {
                 setErrorMsg('');
+                setInfoMsg('');
+                setUnauthorizedHost('');
                 try {
                   await onGoogleSignIn();
                 } catch (err) {
-                  setErrorMsg(err instanceof Error ? err.message : 'Unable to sign in');
+                  const rawMsg = err instanceof Error ? err.message : 'Unable to sign in';
+                  const errCode =
+                    typeof err === 'object' && err !== null && 'code' in err
+                      ? String((err as { code?: unknown }).code || '')
+                      : '';
+                  if (
+                    errCode === 'auth/unauthorized-domain' ||
+                    rawMsg.includes('auth/unauthorized-domain')
+                  ) {
+                    setUnauthorizedHost(
+                      typeof window !== 'undefined' ? window.location.hostname : ''
+                    );
+                  }
+                  setErrorMsg(rawMsg);
                 }
               }}
-              className="w-full inline-flex items-center justify-center gap-3 px-5 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] active:bg-[#0F2D5C] rounded-xl transition-colors whitespace-nowrap"
+              className="w-full inline-flex items-center justify-center gap-3 px-5 py-2.5 text-sm font-semibold text-[#0F2D5C] dark:text-white bg-white dark:bg-[#162947] border border-[#DCE5F2] dark:border-[#1E3356] hover:bg-[#EFF6FF] dark:hover:bg-[#193F7A] rounded-xl transition-colors whitespace-nowrap"
             >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-4 h-4 shrink-0 text-[#1D4ED8] dark:text-[#F3C64F]" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="currentColor"
                   d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
                 />
               </svg>
               <span>Continue with Google</span>
-              <ArrowRight className="w-4 h-4 ml-auto text-[#F3C64F]" />
+              <ArrowRight className="w-4 h-4 ml-auto text-[#D49A1A] dark:text-[#F3C64F]" />
             </button>
 
-            <div className="pt-5 border-t border-[#DCE5F2] dark:border-[#1E3356] space-y-2.5 text-xs text-[#5B6B84] dark:text-slate-400">
+            <div className="pt-4 border-t border-[#DCE5F2] dark:border-[#1E3356] space-y-1.5 text-xs text-[#5B6B84] dark:text-slate-400">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#D49A1A] shrink-0" />
-                <span>Role-based access control &amp; server-validated mutations</span>
+                <span>Executive Director provisioned accounts &amp; server-validated RBAC</span>
               </div>
               <p className="text-[11px] text-[#5B6B84] dark:text-slate-400 pl-6">
-                New plant operators can request role approval immediately after signing in.
+                Superadmin, Admin Department, Operator, and QC access roles are governed by the plant directory.
               </p>
             </div>
           </div>
@@ -194,6 +426,10 @@ export function AuthGate({
       </div>
     );
   }
+
+  const displayEmailOrUser = isInternalPlantEmail(user.email)
+    ? `@${user.email?.split('@')[0]}`
+    : user.email;
 
   return (
     <div className="min-h-screen bg-[#F6F8FC] dark:bg-[#0A1526] flex items-center justify-center p-6">
@@ -208,7 +444,7 @@ export function AuthGate({
                 {isSuspended ? 'Workspace Access Suspended' : 'Workspace Approval Required'}
               </h2>
               <p className="text-xs text-[#5B6B84] dark:text-slate-400 font-mono">
-                {user.email}
+                {displayEmailOrUser}
               </p>
             </div>
           </div>
@@ -224,7 +460,7 @@ export function AuthGate({
 
         {isSuspended ? (
           <p className="text-sm text-[#D94848] dark:text-[#FCA5A5] leading-relaxed">
-            Your plant workspace membership is currently suspended. Contact your plant administrator to restore access.
+            Your plant workspace membership is currently suspended or removed. Contact the Executive Director to restore your credentials.
           </p>
         ) : accessRequest ? (
           <div className="border-t border-[#DCE5F2] dark:border-[#1E3356] pt-5 space-y-2.5">
@@ -240,8 +476,16 @@ export function AuthGate({
                 {accessRequest.requestedRole}
               </span>
             </div>
+            {accessRequest.department && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-[#5B6B84] dark:text-slate-400">Department</span>
+                <span className="font-medium text-[#0F2442] dark:text-white">
+                  {accessRequest.department}
+                </span>
+              </div>
+            )}
             <p className="text-xs text-[#5B6B84] dark:text-slate-400 pt-2">
-              Once an administrator approves your request in User Management, refresh this page to enter the workspace.
+              Once the Executive Director or Administration approves your request in User Management, refresh this page to enter the workspace.
             </p>
           </div>
         ) : (
@@ -252,7 +496,7 @@ export function AuthGate({
               setSubmitting(true);
               setErrorMsg('');
               try {
-                await onSubmitRequest(requestedRole, note);
+                await onSubmitRequest(requestedRole, note, department);
               } catch (err) {
                 setErrorMsg(err instanceof Error ? err.message : 'Failed to submit request');
               } finally {
@@ -261,27 +505,54 @@ export function AuthGate({
             }}
           >
             <p className="text-sm text-[#5B6B84] dark:text-slate-400">
-              Your Google account is verified, but not yet assigned to this manufacturing workspace. Submit an access request for administrator approval.
+              Your Google account is verified, but not yet assigned to this manufacturing workspace. Submit a role request for Executive Director / Admin Department approval.
             </p>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#0F2442] dark:text-slate-200">
-                Requested Role
-              </label>
-              <select
-                value={requestedRole}
-                onChange={(e) =>
-                  setRequestedRole(e.target.value as 'Manager' | 'Operator' | 'User')
-                }
-                className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-slate-100"
-              >
-                <option value="Operator">Operator (Shop Floor &amp; QC)</option>
-                <option value="Manager">Manager (Operations &amp; Procurement)</option>
-                <option value="User">User (Standard Member)</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#0F2442] dark:text-slate-200">
+                  Requested Role
+                </label>
+                <select
+                  value={requestedRole}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as
+                      | 'Admin'
+                      | 'Manager'
+                      | 'Operator'
+                      | 'QC'
+                      | 'User';
+                    setRequestedRole(nextRole);
+                    setDepartment(DEFAULT_DEPARTMENT_BY_ROLE[nextRole]);
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-slate-100"
+                >
+                  <option value="Operator">Operator (Shop Floor)</option>
+                  <option value="QC">QC Inspector (Quality Control)</option>
+                  <option value="Manager">Manager (Operations &amp; Finance)</option>
+                  <option value="Admin">Admin (Administration Dept)</option>
+                  <option value="User">User (View &amp; Reports)</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#0F2442] dark:text-slate-200">
+                  Department
+                </label>
+                <select
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-[#F6F8FC] dark:bg-[#0A1526] border border-[#DCE5F2] dark:border-[#1E3356] rounded-lg text-[#0F2442] dark:text-slate-100"
+                >
+                  {PLANT_DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[#0F2442] dark:text-slate-200">
-                Department / Note
+                Workstation / Approval Note
               </label>
               <input
                 type="text"

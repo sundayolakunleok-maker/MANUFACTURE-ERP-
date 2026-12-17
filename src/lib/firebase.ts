@@ -1,12 +1,48 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  inMemoryPersistence,
+  setPersistence,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import appletConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const hasCustomProject = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID);
+
+export const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || appletConfig.apiKey,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || appletConfig.authDomain,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || appletConfig.projectId,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || appletConfig.storageBucket,
+  messagingSenderId:
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || appletConfig.messagingSenderId,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || appletConfig.appId,
+};
+
+const firestoreDatabaseId = hasCustomProject
+  ? import.meta.env.VITE_FIREBASE_DATABASE_ID || '(default)'
+  : appletConfig.firestoreDatabaseId;
+
+export const ACTIVE_FIREBASE_PROJECT_ID = firebaseConfig.projectId;
+
+const app = getApps().some((a) => a.name === '[DEFAULT]')
+  ? getApp('[DEFAULT]')
+  : initializeApp(firebaseConfig);
+export const db =
+  firestoreDatabaseId && firestoreDatabaseId !== '(default)'
+    ? getFirestore(app, firestoreDatabaseId)
+    : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+export async function getProvisionerAuth() {
+  const existing = getApps().find((a) => a.name === 'worker-provisioner');
+  const secondaryApp = existing || initializeApp(firebaseConfig, 'worker-provisioner');
+  const secondaryAuth = getAuth(secondaryApp);
+  await setPersistence(secondaryAuth, inMemoryPersistence);
+  return secondaryAuth;
+}
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'sundayolakunleok@gmail.com';
 export const WORKSPACE_ID = 'main';
